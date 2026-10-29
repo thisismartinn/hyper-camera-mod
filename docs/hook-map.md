@@ -25,6 +25,13 @@ Nothing here was run on a device. Stock classes are obfuscated and differ per bu
 
 ## "Essential only" scope (proposal, to confirm)
 
-Keep: photo, Legendary (M10R) with the stock Legend Moment UI, 35/75mm, depth/portrait, CMOS mode.
-Cut: video modes, AI composition, palettes, M3/M4/M9/M9P/M13 styles, fullm9, mono, OEM-extension session, port's own dialogs, extra modes.
+Keep (confirmed): photo, Legendary with the stock Legend Moment UI and two styles, M10R and M3 (black and white), 35/75mm, depth/portrait, CMOS mode.
+Cut: video modes, AI composition, palettes, M4/M9/M9P/M13 styles, fullm9, mono, OEM-extension session, port's own dialogs, extra modes.
 Cutting stock modes safely means editing the mode registry smali; it should be done in the build step, not by hand.
+
+## M3 cost
+
+M3 uses the same JPEG-in/JPEG-out route (`LegendaryPostProcessor.processM3`: `applyOriginalFilter` with `lm_leica_filter_param_m3.bin`
+(93 KB), then `applyMonochrome` through `libzxnopan_runner.so` / `libzxalgo_monopan.so`). Adding M3 to the keep-list adds about 18.4 MB
+(`libzxalgo_monopan` 18.3 MB, runner 9 KB, bin 93 KB), taking the estimate to roughly 112 MB. Its native dependencies are not yet
+checked with `readelf`. `M3Mono` (Java) post-processes the output.
