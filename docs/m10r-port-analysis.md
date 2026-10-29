@@ -88,3 +88,29 @@ Both APKs contain `com.xiaomi.legendMode.capsInfo`, so the port is probably a mo
 - Main hook classes: `MomentCaptureChain` (capture -> post chain), `PreviewTone`, `AdaptiveLens`, `OemExtensionSession`,
   `SoftwareRaw` (forced/tele sensor lists), `CameraZoomCalibration`, `LeicaV43Ui`, `MomentBridge` (style list ORIGINAL/M3/M9/M9P/M10R/M4/M13/ADAPTIVE).
 - Open: which of those hooks are needed for 35/75mm legendary and depth UI to work on the 17 Ultra, versus what the 18 Pro build does by itself.
+
+## Revised keep-list for M10R + M3 (supersedes the earlier estimate)
+
+Checked with `readelf -d`, dlopen strings and the decompiled loaders. Not yet tested on a device.
+
+**Native libs (`lib/arm64-v8a/`), 14 files, 56.5 MB** (closure from `libzxicamodelembed`, `libzxdridlegend`, `libzxyletrans_runner`, `libzxnopan_runner`):
+`libzx+_shared`, `libzxbase`, `libzxalgo_utils`, `libzxalgo_styletrans` (13.7 MB), `libzxSceneSeg` (8.2 MB), `libzxalgo_monopan` (18.3 MB, M3 only),
+`libzxicamodelembed` (4.8 MB), `libzxdridlegend`, `libzxyletrans_runner`, `libzxnopan_runner`, `libzxnCpu`, `libzxnHtp`, `libzxnHtpV81Stub`, `libzxnSystem`.
+
+Notes:
+- `libzxyletrans_runner` sets `ADSP_LIBRARY_PATH` to `<models>/dsp`, and `libzxicamodelembed` dlopens `libzxalgo_styletrans`.
+- `libzxalgo_styletrans` needs `libzxSceneSeg`, which reads `human_segmentation_768/lm_human_segmentation_768_pipeline` from the model directory.
+  So `human_segmentation_768` (6.2 MB) must stay; my earlier list missed it.
+- Libraries not in the closure: `libzxwdecoder`, `libzxicaquality`, `libzx3tone`, `libzxb2`, `libzxyletrans_cpu`, all `libmialgo_*`, `libonnxruntime`, `liblmoxruntime`, `libfullm9`.
+- System libs expected at runtime: `libcdsprpc.so`, `libOpenCL.so`, `libz.so`, `libjnigraphics.so`. (`assets/lm_m9stub/libcdsprpc.so` is a 6 KB stub and isn't referenced by the decompiled code.)
+
+**Assets:** the whole `lm_leica-v4/` directory is copied as the model dir. Keep `styletrans_params.json`, the three `.minn` models,
+`human_segmentation_768/`, `dsp/libQnnHtpV81.so`, `dsp/libQnnHtpV81Skel.so` (about 46 MB). `dsp/libQnnHtpV79Skel.so` (13.5 MB) is probably droppable for the 17 Ultra; untested.
+Also `lm_leica_filter_param_m10r_snapshot.bin` (1.6 MB) and `lm_leica_filter_param_m3.bin` (93 KB).
+
+**Total: about 105 MB**, or about 118 MB with the V79 skel.
+
+**Java to carry over:** `com.codex.lmoments.{LegendaryPostProcessor, MadridLegendary, MadridShader, LeicaMark}`, `com.codex.lmport.DenoiseFlow`,
+`com.leicamoments.app.{LeicaEngine (M3/M10R paths), M3Mono, ImageUtils, DiagLog}`.
+The JNI symbols in the native libs are bound to `com.codex.lmoments.*` (also `JpegMetadata.copyExif` and `RenderQueue.enter`, which have no
+class in that package in this build; they only matter if called). Keep these package and class names unchanged.
