@@ -76,3 +76,15 @@ It can be copied into a companion app as is.
 
 Stock camera UI with about 4.9 MB of watermark assets and 48 MB of libs. It has no legend models.
 Both APKs contain `com.xiaomi.legendMode.capsInfo`, so the port is probably a modified 18 Pro-era camera with the `com.codex.*` code added.
+
+## Port vs 18 Pro reference diff (static)
+
+- All 49 native libs in the 18 Pro APK exist in the port with identical sizes; every 18 Pro asset also exists in the port.
+- Stock feature code is present in both with near-identical footprint: `features/mode/legendary/{LegendaryModule,LegendaryEnter}`,
+  `DepthFieldView`, `DepthExpandSettingFragment`, CMOS and 35/75mm references (counts within +/-2 files).
+  The `LegendaryModule` diff is only obfuscation renames. Obfuscated names differ per build, so class-name diffs are noisy.
+- The port's behavioural changes are the `com.codex.*` / `com.leicamoments.*` code (~100 classes) called from about 40 stock
+  files (~60 call sites: `Camera`, `l9/*` capture steps, `Kr/i`, `j9/C4634D`, `r2/B0`, `i9/f`, ...).
+- Main hook classes: `MomentCaptureChain` (capture -> post chain), `PreviewTone`, `AdaptiveLens`, `OemExtensionSession`,
+  `SoftwareRaw` (forced/tele sensor lists), `CameraZoomCalibration`, `LeicaV43Ui`, `MomentBridge` (style list ORIGINAL/M3/M9/M9P/M10R/M4/M13/ADAPTIVE).
+- Open: which of those hooks are needed for 35/75mm legendary and depth UI to work on the 17 Ultra, versus what the 18 Pro build does by itself.
