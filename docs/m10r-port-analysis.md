@@ -114,3 +114,12 @@ Also `lm_leica_filter_param_m10r_snapshot.bin` (1.6 MB) and `lm_leica_filter_par
 `com.leicamoments.app.{LeicaEngine (M3/M10R paths), M3Mono, ImageUtils, DiagLog}`.
 The JNI symbols in the native libs are bound to `com.codex.lmoments.*` (also `JpegMetadata.copyExif` and `RenderQueue.enter`, which have no
 class in that package in this build; they only matter if called). Keep these package and class names unchanged.
+
+## legend85: can it be fixed? (static check, no device run)
+
+- `m9-v81.minn` (39.7 MB) is a single opaque graph in Xiaomi's `NNiM` container (inputs/outputs `input_1`/`output_1`), with an obfuscated payload.
+  There is no source graph in the APK, so it can't be recompiled for another DSP version. HTP context binaries are precompiled per DSP architecture.
+- The activity's own status text says graph load fails on V81. The probe prints `dspArch`, the context version and `contextCreateFromBinary`
+  on the device; that output is the real evidence, and I haven't seen it.
+- The working path already uses different models (`lm_leica-v4/styletrans_*`, V81 skel) that load on the 17 Ultra. Keep that as the default.
+- Not pursued: reverse-engineering the container's obfuscation.
