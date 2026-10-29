@@ -57,3 +57,22 @@ adaptive-LUT files, `libmadridlegend` and all stock-camera UI/resources.
 - Trace where `legendmode` is written.
 - Test on the 17 Ultra: stock-camera JPEG -> companion -> compare against the port's output.
 - Do not commit or release Xiaomi's files. Any build that bundles them stays private.
+
+## legend85-experiment (not part of M10R)
+
+`LegendExperimentActivity` ("Legend Moment - factory model experiment") is a diagnostic screen. It copies Xiaomi's original
+M9 model compiled for Hexagon V85 (`m9-v81.minn`, 40 MB) plus the QNN libs, and runs `liblegend85_probe.so` as a subprocess to call
+`getBinaryInfo` / `backendCreate` / `deviceCreate` / `contextCreateFromBinary`. Its own status text says the V85 -> V81 graph
+still fails to load on the DSP and can't be used for shooting. It is a dead-end experiment; safe to drop (~60 MB).
+
+## legendmode writer
+
+`com.codex.lmoments.LeicaMark.mark(jpeg)` is pure Java with no native or model dependency. It rewrites the JPEG's metadata:
+strips composite/extra EXIF, writes an EXIF block with Make, Model, theme `"Madrid"` (tag 34973), `legendmode=1` (tag 34992 / 0x88B0),
+mode `"256"` (tag 42593), plus `XIAOMI_CUSTOMIZE` and Xiaomi aux/comment JSON blobs (device strings such as `xuanyuan`).
+It can be copied into a companion app as is.
+
+## 18 Pro reference APK (`Mi18Pro_6.8.002090.2.apk`, 199 MB)
+
+Stock camera UI with about 4.9 MB of watermark assets and 48 MB of libs. It has no legend models.
+Both APKs contain `com.xiaomi.legendMode.capsInfo`, so the port is probably a modified 18 Pro-era camera with the `com.codex.*` code added.
