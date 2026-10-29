@@ -1,0 +1,59 @@
+# M10R port analysis
+
+Static analysis (jadx 1.5.1 decompile + file listing) of the ~500 MB repackaged Xiaomi Camera port
+that enables Leica Essential M10R on the 17 Ultra. Nothing was run or debugged on a device.
+This repo contains notes only; no Xiaomi models, libraries or APK files.
+
+## Key finding: M10R is JPEG in, JPEG out
+
+The port's own code lives in `com.codex.*` and `com.leicamoments.app` (not the stock camera code).
+`LeicaEngine.processM10R(jpeg)` runs three stages on an already-saved JPEG:
+
+1. `MadridLegendary.process(jpeg, "M10R")`: native `filter()` in `libzxdridlegend.so`, a LUT/tone pass driven by
+   `lm_leica_filter_param_m10r_snapshot.bin` (1.6 MB).
+2. `LegendaryPostProcessor.processM10R(...)`:
+   - `applyStyle(...)` (native, `libzxicamodelembed.so` -> `libzxyletrans_runner.so`) runs the `styletrans_low/high/colorfix`
+     models on the Hexagon DSP through QNN. Fixed args `lux=200`, `cct=5500`; image is rotated to landscape first.
+   - `applyWarmOriginalFilter(bmp, m10rBin, 200, 5500, 1.0, time, 0.6, -0.95, 0.3)` is a native filter pass using the M10R bin.
+3. `MadridShader.applyToJpeg(jpeg, 0.3)`: pure-Java vignette (no native or model dependency).
+
+`copyExif` re-attaches the source EXIF. Fallbacks exist (LUT only, CPU patch chain), so a failed model load gives a
+degraded look rather than a crash.
+
+M10R shares the same styletrans models as M9/M9+; the M10R-specific data is the 1.6 MB filter-param bin and the constants above.
+
+## Consequences
+
+- **Companion processor is realistic.** The input is an ordinary sRGB JPEG, so a small app can take the stock camera's
+  saved photo and run the same chain. It needs no RAW, depth or per-frame data.
+- **Unknown:** the code that writes the `legendmode` tag lives elsewhere and is not traced yet.
+- **Unknown:** whether the stock 17 Ultra photo has the same tone as the port's capture path. The port may feed
+  tuned captures (`M9CaptureTuning`, `LowLightCapture`), which would change the look.
+- **Models are DSP-targeted** (`V81` Hexagon skel + stub, `"runtime": "dsp"`). Running on a different SoC needs a
+  different skel; the CPU fallback is the degraded path.
+
+## Minimal keep-list (to be validated by testing)
+
+Native libs (`lib/arm64-v8a/`, ~38 MB): `libzxicamodelembed`, `libzxdridlegend`, `libzxyletrans_runner`, `libzxalgo_styletrans`,
+`libzxSceneSeg`, `libzxalgo_utils`, `libzx+_shared`, `libzxbase`, `libzxnHtp`, `libzxnHtpV81Stub`, `libzxnSystem`, `libzxnCpu`.
+Dependencies confirmed with `readelf -d` plus the dlopen strings in `libzxicamodelembed`/`libzxyletrans_runner`.
+
+Assets (~55 MB): `lm_leica-v4/{styletrans_params.json, styletrans_low.minn, styletrans_high.minn, styletrans_colorfix.minn}`,
+`lm_leica-v4/dsp/libQnnHtpV81{,Skel}.so`, `lm_leica_filter_param_m10r_snapshot.bin`.
+
+Estimated total: ~93 MB native + assets, versus ~500 MB for the full port. The 15 dex files are not trimmed; the
+Java side is about 5 small classes (`LeicaEngine` M10R path, `LegendaryPostProcessor`, `MadridLegendary`, `MadridShader`,
+`DenoiseFlow`).
+
+Not needed for M10R: `fullm9` (ONNX), `monopan`, `legend85-experiment`, `human_segmentation_768`, `lm_seplut_fivek.onnx`, `lm_lut_alexa.bin`,
+adaptive-LUT files, `libmadridlegend` and all stock-camera UI/resources.
+
+## Open items
+
+- Confirm the JNI names/signatures in `libzxicamodelembed`/`libzxdridlegend` (they are loaded via `System.load` from
+  `nativeLibraryDir`, so the companion must use the same package-bound JNI class names).
+  The native methods are bound to `com.codex.lmoments.LegendaryPostProcessor` and `MadridLegendary`; copying those classes
+  verbatim is the simplest route.
+- Trace where `legendmode` is written.
+- Test on the 17 Ultra: stock-camera JPEG -> companion -> compare against the port's output.
+- Do not commit or release Xiaomi's files. Any build that bundles them stays private.
