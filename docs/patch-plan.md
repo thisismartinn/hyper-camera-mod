@@ -145,3 +145,11 @@ Build chain addition: `scripts/java_to_smali.sh` compiles `java/` with javac + D
 - Requests differ between 163 and 175 only in module id and xiaomi.* flags; zoomRatio 1.0, sat.targetzoom 0.0,
   userZoomRatio 1.0 in both, so the HAL's multi-camera policy input is not visible in the request keys.
 - The nezha stock app has no per-device Nezha config class (only ddfConfig); the madrid config is the likely mismatch.
+
+## P14 (wide camera id fallback)
+
+Device test 9 shows `wide camera is lost` and an empty zoom item list. `Kr.c.c()` returns -1 when role 0 is missing from the role map (the 17 Ultra's
+main back camera reports role 64) and the `persist.vendor.camera.sensorffrlist` property is unreadable. The stock nezha app has the same code
+(`Wr.c.c()`), so the stock app presumably gets role 0 or the property. `45-wide-id.sh` turns a final -1 into camera 0. Not confirmed to affect the HAL's
+`activeCameraMask 0` rejection; it is the first step to see whether the app's zoom/lens layer then drives the request differently.
+The nezha stock app has no per-device config class either, so there is no Nezha table to copy; the zoom stops [0.7,1,2,3.2,6.4] still come from the borrowed madrid config.
