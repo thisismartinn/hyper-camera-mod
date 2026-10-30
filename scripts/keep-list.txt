@@ -24,5 +24,7 @@ assets/lm_leica-v4/human_segmentation_768/lm_human_segmentation_768_pipeline
 assets/lm_leica-v4/dsp/libQnnHtpV81.so
 assets/lm_leica-v4/dsp/libQnnHtpV81Skel.so
 # Filter parameters
-assets/lm_leica_filter_param_m10r_snapshot.bin
+?assets/lm_leica_filter_param_m10r_snapshot.bin
+assets/legend18/leica_filter_param_m10r_snapshot.bin
+assets/legend18/leica_filter_param_m3.bin
 assets/lm_leica_filter_param_m3.bin

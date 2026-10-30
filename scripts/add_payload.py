@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """P1: copy the files listed in keep-list.txt from the port APK into the decoded app.
 Usage: add_payload.py <port.apk> <decoded-dir> <keep-list.txt>
-Fails if any listed file is missing from the port APK or would overwrite an existing file."""
+A line starting with "?" is optional (copied only if present).
+Fails if any other listed file is missing from the port APK or would overwrite an existing file."""
 import os, sys, zipfile
 
 apk, root, lst = sys.argv[1:4]
-want = [l.strip() for l in open(lst) if l.strip() and not l.startswith("#")]
+lines = [l.strip() for l in open(lst) if l.strip() and not l.startswith("#")]
+optional = {l[1:] for l in lines if l.startswith("?")}
+want = [l[1:] if l.startswith("?") else l for l in lines]
 z = zipfile.ZipFile(apk)
 names = set(z.namelist())
-missing = [w for w in want if w not in names]
+missing = [w for w in want if w not in names and w not in optional]
+want = [w for w in want if w in names]
 if missing:
     sys.exit("add_payload: not in port APK: %s" % missing)
 total = 0
