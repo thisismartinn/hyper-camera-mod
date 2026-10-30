@@ -46,7 +46,7 @@ Please check the English column. Rows are grouped by where the text lives. "Reac
 | 38 | BackgroundStatus | unreachable now (full-M9 background pipeline) | 后台成片与通知 · P9 | Background processing and notifications · P9 |
 | 39 | BackgroundStatus | unreachable now (full-M9 background pipeline) | 后台成片诊断 | Background processing diagnostics |
 | 40 | BackgroundStatus | unreachable now (full-M9 background pipeline) | 复制诊断 | Copy diagnostics |
-| 41 | BackgroundStatus | unreachable now (full-M9 background pipeline) | 完美移植m9 · 后台修复 P9\n | Perfect M9 port · background repair P9\n |
+| 41 | BackgroundStatus | unreachable now (full-M9 background pipeline) | 完美移植m9 · 后台修复 P9\n | M9 Full Processing · background repair P9\n |
 | 42 | BackgroundStatus | unreachable now (full-M9 background pipeline) | 已允许 | Allowed |
 | 43 | BackgroundStatus | unreachable now (full-M9 background pipeline) | 应用： | App:  |
 | 44 | BackgroundStatus | unreachable now (full-M9 background pipeline) | 待完成： | Pending:  |
@@ -58,16 +58,16 @@ Please check the English column. Rows are grouped by where the text lives. "Reac
 | 50 | BackgroundStatus | unreachable now (full-M9 background pipeline) | 重试成片 | Retry processing |
 | 51 | BackgroundStatus | unreachable now (full-M9 background pipeline) | 队列读取失败： | Failed to read the queue:  |
 | 52 | BackgroundStatus | unreachable now (full-M9 background pipeline) | ，失败保留： | , kept after failure:  |
-| 53 | CaptureTrace | unreachable now (full-M9 background pipeline) | 完美移植m9处理完成，正在保存 | Perfect M9 port finished, saving |
-| 54 | CaptureTrace | unreachable now (full-M9 background pipeline) | 完美移植m9未完成： | Perfect M9 port did not finish:  |
-| 55 | CaptureTrace | unreachable now (full-M9 background pipeline) | 正在生成完美移植m9，请稍候 | Creating the perfect M9 port, please wait |
+| 53 | CaptureTrace | unreachable now (full-M9 background pipeline) | 完美移植m9处理完成，正在保存 | M9 Full Processing finished, saving |
+| 54 | CaptureTrace | unreachable now (full-M9 background pipeline) | 完美移植m9未完成： | M9 Full Processing did not finish:  |
+| 55 | CaptureTrace | unreachable now (full-M9 background pipeline) | 正在生成完美移植m9，请稍候 | Running M9 Full Processing, please wait |
 | 56 | CaptureTrace | unreachable now (full-M9 background pipeline) | 读取相片 | Reading the photo |
 | 57 | CaptureTrace | unreachable now (full-M9 background pipeline) | （ |  ( |
 | 58 | CaptureTrace | unreachable now (full-M9 background pipeline) | ） | ) |
 | 59 | DiagLog | log file | 上次会话异常退出\n | The previous session exited abnormally\n |
 | 60 | DiagLog | log file | 会话开始 | Session started |
 | 61 | FullM9Engine | unreachable now (full-M9 background pipeline) | M9影调与色彩恢复 | M9 tone and color restoration |
-| 62 | FullM9Engine | unreachable now (full-M9 background pipeline) | 完美移植m9 size= | Perfect M9 port size= |
+| 62 | FullM9Engine | unreachable now (full-M9 background pipeline) | 完美移植m9 size= | M9 Full Processing size= |
 | 63 | FullM9Engine | unreachable now (full-M9 background pipeline) | 影调与输出降噪 | Tone and output denoising |
 | 64 | FullM9Engine | unreachable now (full-M9 background pipeline) | 最终HDR与JPEG编码 | Final HDR and JPEG encoding |
 | 65 | FullM9Engine | unreachable now (full-M9 background pipeline) | 水印 | Watermark |
@@ -75,14 +75,14 @@ Please check the English column. Rows are grouped by where the text lives. "Reac
 | 67 | FullM9Engine | unreachable now (full-M9 background pipeline) | 输入降噪 | Input denoising |
 | 68 | FullM9Import | unreachable now (full-M9 background pipeline) | 内存不足，处理未完成 | Out of memory, processing did not finish |
 | 69 | FullM9Import | unreachable now (full-M9 background pipeline) | 处理失败： | Processing failed:  |
-| 70 | FullM9Import | unreachable now (full-M9 background pipeline) | 完美移植m9照片已保存 | Perfect M9 port photo saved |
-| 71 | FullM9Import | unreachable now (full-M9 background pipeline) | 开始处理完美移植m9 | Starting the perfect M9 port |
+| 70 | FullM9Import | unreachable now (full-M9 background pipeline) | 完美移植m9照片已保存 | M9 Full Processing photo saved |
+| 71 | FullM9Import | unreachable now (full-M9 background pipeline) | 开始处理完美移植m9 | Starting M9 Full Processing |
 | 72 | FullM9Import | unreachable now (full-M9 background pipeline) | 模型或RAW解码器无法使用 | The model or RAW decoder is unavailable |
-| 73 | FullM9Ui | unreachable now (full-M9 background pipeline) | 完美移植m9 | Perfect M9 port |
-| 74 | FullM9Ui | unreachable now (full-M9 background pipeline) | 完美移植m9\n小米Ultra徕卡版徕卡一瞬\n独立M9影调 · 智能降噪 · 清晰输出 | Perfect M9 port\nXiaomi Ultra Leica edition, Leica Essential\nStandalone M9 tone · smart denoising · crisp output |
-| 75 | FullM9Ui | unreachable now (full-M9 background pipeline) | 完美移植m9 影调，点击切换 | Perfect M9 port tone, tap to switch |
-| 76 | FullM9Ui | unreachable now (full-M9 background pipeline) | 完美移植m9 影调，点击切换，长按查看后台成片状态 | Perfect M9 port tone, tap to switch, long-press to see the background processing status |
-| 77 | FullM9Ui | unreachable now (full-M9 background pipeline) | 完美移植m9_intro | Perfect M9 port_intro |
+| 73 | FullM9Ui | unreachable now (full-M9 background pipeline) | 完美移植m9 | M9 Full Processing |
+| 74 | FullM9Ui | unreachable now (full-M9 background pipeline) | 完美移植m9\n小米Ultra徕卡版徕卡一瞬\n独立M9影调 · 智能降噪 · 清晰输出 | M9 Full Processing\nXiaomi Ultra Leica edition, Leica Essential\nStandalone M9 tone · smart denoising · crisp output |
+| 75 | FullM9Ui | unreachable now (full-M9 background pipeline) | 完美移植m9 影调，点击切换 | M9 Full Processing tone, tap to switch |
+| 76 | FullM9Ui | unreachable now (full-M9 background pipeline) | 完美移植m9 影调，点击切换，长按查看后台成片状态 | M9 Full Processing tone, tap to switch, long-press to see the background processing status |
+| 77 | FullM9Ui | unreachable now (full-M9 background pipeline) | 完美移植m9_intro | (left unchanged: internal key) |
 | 78 | FullM9Ui | unreachable now (full-M9 background pipeline) | 确认使用 | Confirm |
 | 79 | ImageUtils | error text | 无法读取图片 | Cannot read the image |
 | 80 | LegendExperimentActivity | unreachable (nothing opens it) | \n这只检查图加载；即使加载成功，也需要继续验证推理输出。 | \nThis only checks graph loading; even if it loads, the inference output still needs to be verified. |
@@ -190,8 +190,8 @@ Please check the English column. Rows are grouped by where the text lives. "Reac
 | 182 | PhotoProcessingService | unreachable now (full-M9 background pipeline) | 后台服务未被系统解析，未报告成启动成功 | The system did not resolve the background service, not reported as started |
 | 183 | PhotoProcessingService | unreachable now (full-M9 background pipeline) | 后台逐张生成与保存相片 | Processes and saves photos one by one in the background |
 | 184 | PhotoProcessingService | unreachable now (full-M9 background pipeline) | 后台队列执行失败，检查点保留 | Background queue run failed, checkpoint kept |
-| 185 | PhotoProcessingService | unreachable now (full-M9 background pipeline) | 完美移植m9 · 后台成片 | Perfect M9 port · background processing |
-| 186 | PhotoProcessingService | unreachable now (full-M9 background pipeline) | 完美移植m9 · 正在生成相片 | Perfect M9 port · creating the photo |
+| 185 | PhotoProcessingService | unreachable now (full-M9 background pipeline) | 完美移植m9 · 后台成片 | M9 Full Processing · background processing |
+| 186 | PhotoProcessingService | unreachable now (full-M9 background pipeline) | 完美移植m9 · 正在生成相片 | M9 Full Processing · creating the photo |
 | 187 | PhotoProcessingService | unreachable now (full-M9 background pipeline) | 已请求启动后台成片服务 | Requested to start the background processing service |
 | 188 | PhotoProcessingService | unreachable now (full-M9 background pipeline) | 成片完成，已保存到相册 | Processing done, saved to the gallery |
 | 189 | PhotoProcessingService | unreachable now (full-M9 background pipeline) | 本轮队列处理结束 | This queue run has finished |
