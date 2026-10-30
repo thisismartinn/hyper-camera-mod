@@ -165,3 +165,14 @@ The nezha stock app has no per-device config class either, so there is no Nezha 
   After a provider restart every multi-camera mode (163, 256, 167) still gets `activeCameraMask 0` / ERROR_CAMERA_REQUEST; only 175 (200MP) shows frames.
 - Conclusion: the 18 Pro app's photo-mode stream setup and lens handling do not fit the 17 Ultra's multi-camera HAL; the port has its own lens layer
   (AdaptiveLens, NezhaLensConfig) for exactly this.
+
+## Direction change: the port is the base (stage A: rename only)
+
+Device test 11 (port log): the port (`com.kobbin.leica.compatccc`, a normal third-party app) runs without hidden-API access. Legendary (256) uses
+a camera **extension session** (`com.codex.leicaapp.OemExtensionSession`, "OEM automatic session ready"; operating mode 0x0; 0x1005 photo stream
+4096x3072 + 1440x1080 preview) and Pro (167) a normal session with operating mode 0x8003 (JPEG 4096x3072). No activeCameraMask errors, no HAL crashes.
+The 18 Pro base uses vendor operating modes (0x9005/0x9008) a normal app may not use, so the base is switched to the port (P0-P14 stay in the repo
+for the 18 Pro build, unused by `build-port.sh`).
+Stage A (`scripts/build-port.sh`, workflow `build-port.yml`): rename only. `rename_port.py` replaces the port package string in manifest, res xml, smali and
+apktool.yml (10 files; none in native libs). Local rebuild: 533,939,106 bytes, no leftover old package in manifest, resources.arsc or dex.
+Next: confirm it runs under the new package, then stage B (remove Pro, keep Legendary with M10R/M3, 35/75mm, CMOS) and stage C (size).
