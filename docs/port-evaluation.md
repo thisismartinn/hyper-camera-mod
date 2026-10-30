@@ -78,3 +78,14 @@ Floor: keep-list 61.9 + dex 41.9 + stock resources = roughly 150 MB. A realistic
 - Port patch 50 removes the port's AI composition overlay and the tone gesture from the stock Camera activity; patch 51 deletes the assets only they use:
   `cacnet.onnx` + `nima-aesthetic.onnx` (85.4 MB) and `legend85-experiment` (60.4 MB), 145.8 MB in total.
 - Correction to the size plan: `assets/leica-v4` (44.4 MB) is not a spare copy. `ModelAssetCheck` verifies and repairs it, so it stays.
+
+## Device test 15: EcoEngine extension config and the tele switch
+
+- `/odm/etc/camera/xiaomi/ecoMetaExtension.json` (HAL config of the camera extension service): third-party apps pass operation mode 0, the system camera a non-zero one; third-party sessions get
+  role `RoleIdRear3PartSat` (64), the system camera `RoleIdRearSat` (60). Extension types map to SDK operation modes: auto 0xff17, HDR 0xff18, beauty 0xff19, bokeh 0xFF12, night 0xff0c.
+- Debug properties `persist.vendor.camera.extension.debug.{auto,hdr,beauty,night,bokeh}`: value "1" selects "mapping id" mode, which routes the extension through the system camera's role 60
+  (for bokeh: the system camera's bokeh camera, default off). The default (empty or 0) is the third-party role. The bokeh path on role 64 sets `aeTargetFpsRange` 12-24 (laggy preview).
+- Test on the 17 Ultra: `setprop persist.vendor.camera.extension.debug.auto 1` plus a camera provider restart. Viewfinder unchanged; the tele lens now takes over at about 3.4x instead of about 3.6x.
+  Revert: set the property to "" and restart the provider. Persist properties survive reboots.
+- `thirdpartysnapshotjpegr.json` exists (third-party Ultra HDR capture config); the HAL also has legend/leica/legendmonopan snapshot configs and role 65 `RoleIdRearLeicaMoment` that third-party apps cannot reach.
+- Not found yet: the numeric tele threshold itself. Candidates: `ecoMetaExtensionExt.json`, `satsettings.json`, `satpreview.json` in the same folder.
