@@ -53,6 +53,11 @@ put = ["    const/high16 v10, 0x40000000    # 2.0f\n    invoke-static {v10}, Lja
        "    const/4 v10, 0x6\n    new-array v1, v10, [Ljava/lang/Float;\n"]
 for i, r in enumerate(["v2", "v3", "v9", "v4", "v5", "v6"]):
     put.append("    const/4 v10, 0x%d\n    aput-object %s, v1, v10\n" % (i, r))
-nb = arr.sub("".join(put), body.replace(".locals 9", ".locals 11"))
+body = body.replace(".locals 9", ".locals 11")
+# the tele button sits at 3.4x (where the camera hands over to the tele lens on this device) instead of the stock 3.2x
+if body.count("const v1, 0x404ccccd    # 3.2f") != 1:
+    sys.exit("zoom_strip: expected one 3.2f constant in NezhaLensConfig.d1")
+body = body.replace("const v1, 0x404ccccd    # 3.2f", "const v1, 0x4059999a    # 3.4f")
+nb = arr.sub("".join(put), body)
 open(p, "w", encoding="utf-8", errors="surrogateescape").write(t[:md.start()] + nb + t[md.end():])
-print("zoom_strip: NezhaLensConfig.d1 mode 0x100 -> 0.6, 1, 2, 3.2, 4.3, 8.6")
+print("zoom_strip: NezhaLensConfig.d1 mode 0x100 -> 0.6, 1, 2, 3.4, 4.3, 8.6")
