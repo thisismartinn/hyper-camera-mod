@@ -68,3 +68,13 @@ Floor: keep-list 61.9 + dex 41.9 + stock resources = roughly 150 MB. A realistic
 - Patch 21 returns [0.6, 1, 2, 3.2, 4.3, 8.6] from `S(I)[F` for mode 0x100.
 - The app label is now "Essential Camera" (`rename_port.py` replaces the literal Chinese label `徕卡一瞬` on the application and the two launcher activities; env `APP_LABEL` overrides).
   Six other components still carry the label `徕卡风味版` and one experiment activity has its own label.
+
+## Device test 14 (zoom strip fixed; tele lens switches only from about 3.6x) and next patches
+
+- User: the strip now reads correctly, but 3.2x stays on the main lens (cropped) and the tele lens engages only around 3.6x.
+- HAL log of the Legendary extension session: `miSAT` with `ZoomTranslator` active (`translator b_bypass = 0`), and `UpdateLogicalCameraInfoForSmartFOV() Set zoomRatioMap for camera roleId 60 failed`, `GetMaybeOpticalZoomRatio() Not find zoom ratio`.
+  The extension service picks the lens from `android.control.zoomRatio` with its own thresholds; the Xiaomi vendor tags that force a lens are not in the extension's request key list.
+- Result keys of the extension include `android.lens.focalLength`, so port patch 40 (`LensLog`, tag `EMLens`) logs zoomRatio, focalLength, crop and physical id twice a second to find the switching ratio.
+- Port patch 50 removes the port's AI composition overlay and the tone gesture from the stock Camera activity; patch 51 deletes the assets only they use:
+  `cacnet.onnx` + `nima-aesthetic.onnx` (85.4 MB) and `legend85-experiment` (60.4 MB), 145.8 MB in total.
+- Correction to the size plan: `assets/leica-v4` (44.4 MB) is not a spare copy. `ModelAssetCheck` verifies and repairs it, so it stays.

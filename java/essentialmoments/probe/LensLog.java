@@ -1,0 +1,38 @@
+package essentialmoments.probe;
+
+import android.hardware.camera2.CaptureResult;
+import android.graphics.Rect;
+import android.util.Log;
+
+/** Diagnostic only: logs (tag EMLens) zoom ratio, focal length, crop region and active physical camera of capture results, at most twice a second. */
+public final class LensLog {
+    private static final String TAG = "EMLens";
+    private static long last;
+
+    private LensLog() {}
+
+    public static void log(CaptureResult r) {
+        try {
+            if (r == null) {
+                return;
+            }
+            long now = System.currentTimeMillis();
+            if (now - last < 500) {
+                return;
+            }
+            last = now;
+            Float zoom = r.get(CaptureResult.CONTROL_ZOOM_RATIO);
+            Float focal = r.get(CaptureResult.LENS_FOCAL_LENGTH);
+            Rect crop = r.get(CaptureResult.SCALER_CROP_REGION);
+            String physical = null;
+            try {
+                physical = r.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID);
+            } catch (Throwable ignored) {
+                // key not present in extension results
+            }
+            Log.i(TAG, "zoomRatio=" + zoom + " focalLength=" + focal + " crop=" + crop + " physical=" + physical);
+        } catch (Throwable e) {
+            Log.w(TAG, "log failed", e);
+        }
+    }
+}
