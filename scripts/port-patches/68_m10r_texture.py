@@ -15,11 +15,12 @@ path = next((os.path.join(root, d, rel) for d in sorted(os.listdir(root)) if d.s
 if not path:
     sys.exit("m10r_texture: %s not found" % rel)
 t = open(path, encoding="utf-8", errors="surrogateescape").read()
-pat = re.compile(r"(    move-result-object v8\n\n    if-eqz v8, :cond_b\n\n)(    const/4 v1, 0x0\n\n    :try_start_4\n    aget v1, p3, v1\n)")
-if len(pat.findall(t)) != 1:
-    sys.exit("m10r_texture: expected exactly 1 anchor in renderLegacy, found %d" % len(pat.findall(t)))
+pat = re.compile(r"(    move-result-object v8\n\n    if-eqz v8, :cond_\w+\n\n)(    const/4 v1, 0x0\n\n    :try_start_\d+\n    aget v1, p3, v1\n)")
+body = re.search(r"\.method public static renderLegacy\(.*?\.end method", t, re.S)
+if not body or len(pat.findall(body.group(0))) != 1:
+    sys.exit("m10r_texture: expected exactly 1 anchor in renderLegacy, found %d" % (len(pat.findall(body.group(0))) if body else -1))
 ins = ("    const/4 v1, 0x0\n\n    aget v1, p3, v1\n\n"
        "    invoke-static {v8, v7, v1}, Lessentialmoments/texture/TextureStep;->apply(Landroid/graphics/Bitmap;Landroid/graphics/Bitmap;I)V\n\n")
-t = pat.sub(lambda m: m.group(1) + ins + m.group(2), t)
+t = t[:body.start()] + pat.sub(lambda m: m.group(1) + ins + m.group(2), body.group(0)) + t[body.end():]
 open(path, "w", encoding="utf-8", errors="surrogateescape").write(t)
 print("m10r_texture: TextureStep inserted into MomentBridge.renderLegacy")

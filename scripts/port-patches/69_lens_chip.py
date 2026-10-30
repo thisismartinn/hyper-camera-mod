@@ -13,9 +13,9 @@ path = next((os.path.join(root, d, rel) for d in sorted(os.listdir(root)) if d.s
 if not path:
     sys.exit("lens_chip: %s not found" % rel)
 t = open(path, encoding="utf-8", errors="surrogateescape").read()
-pat = re.compile(r"(\.method public static attach\(Landroid/app/Activity;\)V\n    \.locals \d+\n\n    \.prologue\n    \.line 73\n)")
+pat = re.compile(r"(\.method public static attach\(Landroid/app/Activity;\)V\n    \.locals \d+\n)")
 if len(pat.findall(t)) != 1:
     sys.exit("lens_chip: expected exactly 1 attach(), found %d" % len(pat.findall(t)))
-t = pat.sub(lambda m: m.group(1) + "    invoke-static {p0}, Lessentialmoments/bokeh/LensChip;->attach(Landroid/app/Activity;)V\n\n", t)
+t = pat.sub(lambda m: m.group(1) + "    invoke-static {p0}, Lessentialmoments/bokeh/LensChip;->attach(Landroid/app/Activity;)V\n", t)
 open(path, "w", encoding="utf-8", errors="surrogateescape").write(t)
 print("lens_chip: LensChip.attach added to MomentBridge.attach")

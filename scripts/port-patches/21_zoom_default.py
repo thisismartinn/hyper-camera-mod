@@ -41,4 +41,4 @@ ins = ("    const/16 v0, 0x100\n    if-ne p0, v0, :cond_zs_orig\n    const/4 v0,
 data = ("\n    :zs_data\n    .array-data 4\n        0.6f\n        1.0f\n        2.0f\n        3.4f\n        4.3f\n        8.6f\n    .end array-data")
 new = t[:m.end()] + ins + t[m.end():end] + data + t[end:]
 open(p, "w", encoding="utf-8", errors="surrogateescape").write(new)
-print("zoom_default: %s -> mode 0x100 returns 0.6, 1, 2, 3.2, 4.3, 8.6 (%s)" % (name, os.path.relpath(p, root)))
+print("zoom_default: %s -> mode 0x100 returns 0.6, 1, 2, 3.4, 4.3, 8.6 (%s)" % (name, os.path.relpath(p, root)))
