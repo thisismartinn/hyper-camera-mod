@@ -102,3 +102,13 @@ Floor: keep-list 61.9 + dex 41.9 + stock resources = roughly 150 MB. A realistic
 - Property `persist.vendor.camera.sdk.third.jpegr.enable` = 1 turns on the third-party Ultra HDR (JPEG_R) capture config (default off). A possible quality lever for later; the app would have to request JPEG_R.
 - Pipelines: the system `SatPreview` pipeline has a Leica filter node (`com.xiaomi.plugin.mileicafilter`); `ThirdNormalPreview` has none (LDC, face align, skin beautifier, gesture effects, ASD).
   `ThirdPartySnapshotJpeg` is a plain JPEG encode. The stock Legend preview look is applied in the HAL for the system role; the port reproduces it with `PreviewTone`.
+
+## Carousel build (patches 60 and 61)
+
+- The 18 Pro's legend component (`r2.B`) lists M3, M10R (label `legend_cmos`, i.e. the stock UI's "CMOS") and M9 (`legend_ccd`, "Iconic CCD"); the port's (`r2.C`, the 17 Ultra list) has M3 and M9 only, and M10R is offered by the port's own dialog (`LeicaV43Ui`).
+  The capture hook (`MadridBridge`) reads the style through `getComponentValue`, so a style chosen in the stock carousel reaches the M10R/M3 processing.
+- Patch 60 replaces the gutted `initView` of the style selector fragment (`c6.d`) with the stock one, translated from the 18 Pro build (class shift `c6.c -> c6.d`, adapter `c6.f -> c6.g`, decoration `c6.d -> c6.e`,
+  listener `C3.a -> E1.C1`, component `r2.B -> r2.C`, `r2.n1 -> r2.o1`, lambdas `X.i` case 2 -> `M9.C` case 2 and `Gs.k` case 6 -> `X.h` case 2). Resource ids are resolved by name from `public.xml`
+  (in the port they are 2 lower than in the 18 Pro). Title from the component, sub title empty, accessibility announcement dropped.
+- Patch 61 makes the list M3 and M10R, default M10R.
+- With patches 50 and 51 the APK is 388,039,068 bytes (from 533,939,106). Not run on a device yet.
