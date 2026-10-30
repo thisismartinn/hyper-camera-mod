@@ -55,5 +55,15 @@ The job refuses to run when `github.event.repository.private` is false.
 
 1. **Own Java vs copying the port's classes (P2).** Recommended: write our own small orchestration (clean, small, no Xiaomi Java copied).
    Alternative: copy the port's smali, faster but drags in M9/ONNX dependencies.
-2. **New package id for P0.**
-3. **Repo made private before the build job is added.**
+2. **New package id for P0:** `com.martin.essentialmoments` (decided).
+3. **Repo made private:** done; access re-checked after the change.
+
+## Own-code details (decided: write our own, validate against the port)
+
+M10R chain to reproduce exactly (from `LeicaEngine.processM10R` and `LegendaryPostProcessor`):
+decode to mutable ARGB_8888 sRGB and clear the Ultra HDR gainmap on API 34+ -> LUT `filter(bmp, m10r.bin, 200, 5500, 1.0, 0)` -> rotate portrait to landscape
+-> `applyStyle(..., rotation, 200, 5500)` -> `applyWarmOriginalFilter(bmp, m10r.bin, 200, 5500, 1.0, uptimeMillis % 60000, 0.6, -0.95, 0.3)` -> vignette 0.3
+-> JPEG quality 95 -> copy source EXIF -> `legendmode` metadata. Any failing step returns the previous JPEG unchanged (silent fallback).
+M3: `applyOriginalFilter(bmp, m3.bin, 200, 5500, 1.0, t)` then `applyMonochrome`, then `M3Mono`.
+`DenoiseFlow.begin` is only called from the Gallery re-edit path (`MomentBridge.render`), so the capture path needs no `libleicadenoise`.
+Validation: run the same JPEG through the port and through our build and compare the outputs before trusting ours.
