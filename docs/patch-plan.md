@@ -130,3 +130,18 @@ The HAL lists the 17 Ultra's sensors as `nezha_semco_ovx10500u ... wide` (50MP m
 Hypothesis: the photo-mode requests carry 18 Pro (madrid) settings that the multi-camera policy of this HAL rejects; the port's lens layer (`AdaptiveLens.apply`) strips vendor keys and fixes zoom per camera.
 P13 (`request_hook.py` + `java/essentialmoments/compat/Compat.java`) routes all 70 `CaptureRequest.Builder.build()` calls through one static method that logs each distinct request (tag `EMCompat`) so the requests of mode 163 can be compared with modes 175/254. Diagnostic only; behaviour is unchanged.
 Build chain addition: `scripts/java_to_smali.sh` compiles `java/` with javac + D8 (r8 8.9.35) against android-36 and converts it to smali (dexlib2 via the apktool jar).
+
+## Device test 9 (P13 diagnostic build, log full.txt)
+
+- Photo mode (module 163, 3 streams: 4096x3072 JPEG + 1440x1080 YUV callback + preview, op mode 0x9005):
+  first three attempts fail at session configure. HAL: multicamera usecase init fails
+  (`AppModule read failed, pData is NULL`, `get xiaomi.snapshot.imageName fail`, UsecaseZSL/Raw2YUVHDR prune
+  failed -> `AlgoNormal CreateUsecaseObjectFail`, camera 6 = logical).
+- Later 163 sessions configure, but every preview request is rejected: `GetRecommendedState() Invalid converted
+  request - activeCameraMask 0 masterIndex 1` (571 lines, ~30/s), ERROR_CAMERA_REQUEST (code 3).
+- Legendary (256) configures (2 streams) and is rejected the same way. 200MP (175, op mode 0x9004) works.
+- App side: `wide camera is lost`, `ComponentRunningSwitchZoom: List is empty!`, zoom stops [0.7,1,2,3.2,6.4]
+  (madrid config), focal map {17.2=400}, no PORTRAIT_BOKEH_ZOOM_RATIO_MAP, smart-FOV tag null.
+- Requests differ between 163 and 175 only in module id and xiaomi.* flags; zoomRatio 1.0, sat.targetzoom 0.0,
+  userZoomRatio 1.0 in both, so the HAL's multi-camera policy input is not visible in the request keys.
+- The nezha stock app has no per-device Nezha config class (only ddfConfig); the madrid config is the likely mismatch.
