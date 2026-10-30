@@ -26,3 +26,14 @@ Port APK `Camera_Leica_Mod.apk`: 532.7 MB compressed. Sizes below are compressed
 | Resources | language/density variants of 84.8 MB res+arsc | ~150-200 MB | medium: easy to break the UI |
 
 Floor: keep-list 61.9 + dex 41.9 + stock resources = roughly 150 MB. A realistic first target is about 200-250 MB.
+
+## Bokeh in the stock Legend mode (correction, evidence from device logs and code)
+
+- Stock `LegendaryModuleDevice` (`T3/c`): with the SAT dual-camera present it returns session operating mode `0x9000` (`SESSION_OPERATION_MODE_ALGO_UP_DUAL_BOKEH`),
+  and it writes a `bokehRequestInfo` blob into the request tag `com.xiaomi.camera.bokehConfig.request`. Neither the 18 Pro APK, the nezha APK nor the port
+  carries a bokeh/depth library (only the port's person-segmentation libs), so the blur is computed by the vendor stack, not by app code.
+- The HAL log of the 17 Ultra lists a bokeh **camera extension** (`EcoEngine: ExtensionBokehRearNormal`, `FuncBokeh1xUpgraded/2xUpgraded`,
+  `com.xiaomi.camera.extension.bokeh_availableStreamConfigurations`: 4096x3072, 4096x2304, 4096x1888, ...). The port already uses the extension service for Legendary.
+- In a normal app the stock code finds `mSupportAvailableLegendBokehCapsInfo = false` (the caps vendor tag is not readable), so the toggle is hidden.
+- Decision: use the extension BOKEH type for the depth toggle, with software segmentation as fallback. `essentialmoments.probe.ExtProbe` (tag `EMProbe`) logs the extension types
+  the system offers to the app (camera ids, physical ids, supported extensions, sizes, request keys); built into the port by `scripts/port-patches/`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Rebuild the port APK under another package id (stage A: rename only, no stripping yet).
+# Rebuild the port APK under another package id, then apply scripts/port-patches (java added as smali, probes, later the stripping).
 # Usage: build-port.sh <port.apk> <out.apk>
-# Needs: java, python3, tools/apktool.jar, tools/uber-apk-signer.jar (fetch-tools.sh).
+# Needs: java, javac, python3, tools/{apktool,uber-apk-signer,r8}.jar and tools/android.jar (fetch-tools.sh).
 # Signing: uses $SIGNING_KEYSTORE_B64 (+ $KEYSTORE_PASS, $KEY_ALIAS) when set, else an ephemeral key.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -12,7 +12,10 @@ work="${WORK_DIR:-$(mktemp -d)}"
 tools="${TOOLS_DIR:-$here/../tools}"
 
 java -jar "$tools/apktool.jar" d -f -o "$work/app" "$port"
+TOOLS_DIR="$tools" "$here/java_to_smali.sh" "$work/java_smali"
 python3 -I "$here/rename_port.py" "$work/app" "$old" "$pkg"
+python3 -I "$here/port-patches/00_add_java.py" "$work/app" "$work/java_smali"
+for p in "$here"/port-patches/[1-9]*.py; do [ -e "$p" ] && python3 -I "$p" "$work/app"; done
 java -jar "$tools/apktool.jar" b -o "$work/unsigned.apk" "$work/app"
 
 ks="$work/key.jks"; pass="${KEYSTORE_PASS:-android}"; alias="${KEY_ALIAS:-key}"
