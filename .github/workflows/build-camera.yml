@@ -37,7 +37,18 @@ jobs:
           java-version: "17"
       - name: Fetch tools
         run: scripts/fetch-tools.sh tools
+      - name: Restore cached APKs
+        id: inputs-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            port.apk
+            base.apk
+          key: inputs-${{ inputs.port_apk_url }}-${{ inputs.base_apk_url }}
       - name: Fetch APKs
+        if: steps.inputs-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           scripts/fetch-inputs.sh "${{ inputs.port_apk_url }}" port.apk
           scripts/fetch-inputs.sh "${{ inputs.base_apk_url }}" base.apk
