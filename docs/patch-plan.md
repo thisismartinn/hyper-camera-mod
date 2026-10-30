@@ -102,3 +102,13 @@ manifest component class (activity, service, receiver, provider) resolves to cod
 (log: `hiddenapi: ... api=max-target-o ... using reflection: denied`, target SDK 36). The same code is in the port, so the port presumably gets hidden-API access from the test phone's setup (root/LSPosed);
 that is not confirmed. P10 (`scripts/patches/side_fade.py`) rewrites their `dispatchDraw` to only call super, which skips the edge fade. Other hidden-API calls the camera makes
 (`Window.setExtraFlags`, `Surface.setInverseDisplayEnable`, `ActivityThread.setFootprintFlag`, ...) are denied too but the app handles them.
+
+### Device test 5: UI loads, black viewfinder, touch frozen (full log + tombstones)
+
+- The app starts (no crash in the latest run). The preview is black because **no camera can be opened**:
+  `getCameraIdList: cameraIdList=[0, 1], usableCameraIdNum=9` -> `Some camera id may be lost` -> `All available camera ids: []` -> `not to open camera when not initialize camera list` (`MCAM_OpenCameraCallable`, `KEY_OPEN_CAMERA_FAIL`).
+- Cause: `v6.b.M(CameraManager, boolean)` accepts the standard `CameraManager.getCameraIdList()` only if its length equals `persist.vendor.cameraid.totalnum` (9 on this phone). A normal app is given only `[0, 1]`;
+  the system camera gets all ids through hidden `getCameraIdListNoLazy` (denied to normal apps).
+- The port replaces that method with `AdaptiveLens.enumerate(manager, null, 0)` (`com.codex.leicaapp`), which builds the lens list from the visible ids and their characteristics; ~25 other stock call sites also call `AdaptiveLens` / `CameraZoomCalibration` / `MomentCaptureChain`.
+  So the capture/lens layer left out of v1 is required on this phone, not optional. Once it is added, the 18 Pro base is essentially the port.
+- Tombstones in the zip are unrelated: 5 of 8 are `org.cromite.cromite` (a browser), 3 are `vendor.qti.camera.provider-service` from 2026-10-21 (earlier experiments); none is from the test run.
