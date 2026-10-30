@@ -47,3 +47,16 @@ Floor: keep-list 61.9 + dex 41.9 + stock resources = roughly 150 MB. A realistic
 - Where to wire it in the port: `OemExtensionSession.open(...)` hardcodes extension type 0 in two places (`getAvailableCaptureRequestKeys(0)` and `new ExtensionSessionConfiguration(0, ...)`).
   Bokeh needs type 2 and a preview surface from the BOKEH list (1280x960 for 4:3), so the session must be re-created when the toggle changes.
 - The stock toggle is gated by `mSupportAvailableLegendBokehCapsInfo` (false for a normal app); it has to be forced on.
+
+## Ground truth from the stock UIs (screenshots from the user)
+
+- 17 Ultra stock, Leica Essential mode: zoom strip `0.6 | 1x | 2 | 3.2 — 4.3 | 8.6` ("3.2 — 4.3" is one item for the continuous optical range), an `EV` indicator on the left,
+  mode strip `... Video | Photo | Leica Essential`, style chip bottom right (red Leica logo + `M9`).
+- 18 Pro stock, Essential Moment: strip `0.7 | 1x | 2 | 3.2 | 6.4`, a barrel icon at the left opens "Lens effects": None / 35mm Documentary / 75mm Portrait (bokeh comes with these lens effects);
+  style chip bottom right (`Iconic CCD`).
+- Stock nezha device config (nezha APK, `K1()`): mode 0x100 -> [0.6, 1, 2, 3.2, 4.3], mode 0xa3 -> [0.6, 1, 2, 3.2, 4.3, 8.6]; `Z1()/s1()` Range [3.2, 4.3];
+  `W0()` focal equivalents 3.2 -> 75mm, 3.7 -> 85mm, 3.9 -> 90mm, 4.3 -> 100mm.
+- Why the port shows the 18 Pro-like [0.7, 1, 2, 5, 10]: `AdaptiveLens.mode()` is true for 0xa7 and 0x100, so `CameraZoomCalibration.stockOptical()` is false and the device config
+  `d1()` takes the generic branch. Port patch 20 removes that gate and puts 0.6, 1, 2, 3.2, 4.3, 8.6 into `NezhaLensConfig.d1()` for mode 0x100.
+  The range item and the 75/85/90/100mm labels need UI code the port's (18 Pro-era) base may not have; checked later.
+- Port patch 30 drops mode 0xa7 (Pro) from the mode registry (`t3/a.d()`).
