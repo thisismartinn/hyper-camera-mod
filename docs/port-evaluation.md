@@ -112,3 +112,10 @@ Floor: keep-list 61.9 + dex 41.9 + stock resources = roughly 150 MB. A realistic
   (in the port they are 2 lower than in the 18 Pro). Title from the component, sub title empty, accessibility announcement dropped.
 - Patch 61 makes the list M3 and M10R, default M10R.
 - With patches 50 and 51 the APK is 388,039,068 bytes (from 533,939,106). Not run on a device yet.
+
+## Style number correction (patches 62 and 63)
+
+Reading the port after the carousel build showed that the stock carousel alone does not select the processing: `LegendaryPostProcessor.process` calls `MomentBridge.process` first, which renders with the style
+number from the preferences file `lmoment_v101` (key `style`; 0 original, 1 M3, 2 M9, 3 M9+, 4 M10R, 5 M4, 6 M13), default 8 = the full M9 pipeline (`FullM9Ui.choice`); `BackgroundCapture.eligible` hands a shot with style 8
+to the background M9 service before `MadridBridge.process` (which uses the component value) runs. Patch 62 makes the default 4 and syncs the number from the carousel selection (`StyleSync`); patch 63 stops
+`BackgroundCapture.attach` (notification prompt and background service start). `assets/fullm9` is unreachable now but stays until M10R is verified on the device.
