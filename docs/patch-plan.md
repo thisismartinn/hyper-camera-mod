@@ -84,3 +84,13 @@ First install crashed at launch: `ClassNotFoundException: com.martin.essentialmo
 string equals its class name (`com.android.camera.settings.CameraSettingsSearchProvider`), and `rename_package.py` renamed the class name in the manifest too.
 Fix: names that are also classes in the smali are now renamed only as authorities (`android:authorities=` and `://` URIs). The script also checks that every
 manifest component class (activity, service, receiver, provider) resolves to code after the rename, and fails otherwise.
+
+### Device test 2 and 3: version message, then privacy-dialog loop
+
+- **"The Camera version you're using isn't compatible with your device model"** (log: `MCAM_ActivityBase: on APK version error`): the app loads a per-device class by codename from a name-hash table
+  (`Eu.f2.l()` -> `com.mi.device.<Name>`); the 18 Pro build only has `Madrid`. On HyperOS an unknown codename sets the error flag (`Pe.b.O()`), and `Camera.es` shows the message (handler message 11) and closes.
+  Patch P8 (`scripts/patches/device_config.py`) uses `madrid` for that one lookup, as the port does.
+- **MIUI privacy screen flashing, then closing:** the camera launches `miui.intent.action.SYSTEM_PERMISSION_DECLARE_NEW` (`SystemAppPermissionDialogActivity`, a system-app dialog)
+  about 175 times in 6 s. The CTA policy selector `Th.c.a()` picks it because `Pe.b.I0()` is true on Xiaomi phones; a non-"agree" result calls `attr_cta_disagree` and `finish()`.
+  The camera's generic CTA implementation (`Eu.t1`, intent builder returns null) skips the dialog. Patch P9 (`scripts/patches/cta_policy.py`) forces `I0()` false at that one call.
+  The cause of the dialog's non-agree result for a non-system app is inferred (not shown in the log).
