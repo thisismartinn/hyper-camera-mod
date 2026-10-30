@@ -19,7 +19,7 @@ import android.widget.TextView;
 /**
  * Lens effect switch for Legend mode (tag EMLens2): a small chip that turns the system depth-of-field (BOKEH camera extension) on or off.
  *
- * Shown only while Legend mode (0x100) is the current mode. The choice is saved in the preferences file "em_lens" (key "bokeh") and read by ExtType when a session opens;
+ * Always shown (Legend is the only mode left), on top of the stock views. The choice is saved in the preferences file "em_lens" (key "bokeh") and read by ExtType when a session opens;
  * a change relaunches the camera activity so the session is opened again with the other extension. This is the first version, before a stock-looking panel.
  */
 public final class LensChip {
@@ -27,6 +27,8 @@ public final class LensChip {
     private static final String PREFS = "em_lens";
     private static final String KEY = "bokeh";
     private static final String VIEW_TAG = "em_lens_chip";
+
+    private static int lastMode = -1;
 
     private LensChip() {}
 
@@ -62,8 +64,9 @@ public final class LensChip {
             lp.topMargin = dp(activity, 150);
             lp.rightMargin = dp(activity, 12);
             chip.setLayoutParams(lp);
-            chip.setVisibility(View.GONE);
+            chip.setElevation(dp(activity, 60));
             decor.addView(chip);
+            Log.i(TAG, "chip added to " + activity.getClass().getName());
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -85,9 +88,14 @@ public final class LensChip {
                         return;
                     }
                     try {
+                        // Legend is the only mode left in this build, so the chip is always shown; the mode is only logged
                         int mode = Class.forName("com.android.camera.module.Z").getField("a").getInt(null);
-                        chip.setVisibility(mode == 0x100 ? View.VISIBLE : View.GONE);
                         chip.setText(enabled(activity) ? "Lens effect: On" : "Lens effect: Off");
+                        chip.bringToFront();
+                        if (mode != lastMode) {
+                            lastMode = mode;
+                            Log.i(TAG, "mode=0x" + Integer.toHexString(mode) + " chip visible=" + (chip.getVisibility() == View.VISIBLE) + " size=" + chip.getWidth() + "x" + chip.getHeight());
+                        }
                     } catch (Throwable e) {
                         Log.w(TAG, "chip update failed", e);
                     }
