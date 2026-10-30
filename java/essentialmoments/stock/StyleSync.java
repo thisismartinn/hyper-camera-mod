@@ -8,7 +8,7 @@ import android.util.Log;
  * Keeps the port's own style choice in step with the stock style carousel.
  *
  * The port renders a Legend photo with the style number stored in the preferences file "lmoment_v101" (key "style": 0 original, 1 M3, 2 M9, 3 M9+, 4 M10R, ...),
- * while the stock carousel only changes the legend component value ("M3" / "M10R"). This is called when a carousel item is selected.
+ * while the stock carousel only changes the legend component value ("M3" / "M10R"). This is called when a carousel item is selected, and also switches the live viewfinder look (PreviewTone) to the same style.
  */
 public final class StyleSync {
     private static final String TAG = "EMStyle";
@@ -26,6 +26,7 @@ public final class StyleSync {
             }
             SharedPreferences prefs = context.getSharedPreferences("lmoment_v101", Context.MODE_PRIVATE);
             prefs.edit().putInt("style", style).commit();
+            Class.forName("com.codex.lmport.PreviewTone").getMethod("select", int.class).invoke(null, style);
             Log.i(TAG, "style " + value + " -> " + style);
         } catch (Throwable e) {
             Log.w(TAG, "style sync failed", e);
