@@ -89,3 +89,16 @@ Floor: keep-list 61.9 + dex 41.9 + stock resources = roughly 150 MB. A realistic
   Revert: set the property to "" and restart the provider. Persist properties survive reboots.
 - `thirdpartysnapshotjpegr.json` exists (third-party Ultra HDR capture config); the HAL also has legend/leica/legendmonopan snapshot configs and role 65 `RoleIdRearLeicaMoment` that third-party apps cannot reach.
 - Not found yet: the numeric tele threshold itself. Candidates: `ecoMetaExtensionExt.json`, `satsettings.json`, `satpreview.json` in the same folder.
+
+## Device test 15b: SAT settings of the 17 Ultra (`satsettings.json`, `ecoMetaExtensionExt.json`, pipelines)
+
+- Tele takeover threshold in Xiaomi's own SAT config is **3.4x**, for the system camera and for the third-party role alike:
+  `CameraRoleTeleCaptureCaselist` / `CameraRoleTeleLegendCaselist` switch to the tele role from zoom 3.4 (up to 8.6); `SingleOpticalZoomInfo` (the floating tele, role 20): `lowThreshold 3.4`,
+  `highThreshold 4.3`, `uiZoomMin 3.2`, `uiZoomMax 4.3` (the "3.2 - 4.3" UI item); third-party: `Optical3rdZoomInfo lowThreshold 3.4`, `3rdCameraRoleTeleActive` pre-activates the tele sensor between zoom 2.8 and 3.4.
+  After the property test (device test 15) the app switches at about 3.4x, i.e. the stock behaviour. No remapping of the 3.2 stop is needed.
+- Third-party SAT differences: preview fusion and zoom sync are off for the third-party role (`enable3rdPreviewFusion 0`), the in-sensor zoom (`In3rdSensorZoom`) is disabled, PIP is off.
+- `ecoMetaExtensionExt.json`: the extension bokeh forces `android.control.zoomRatio` to 1.00 (SDK mode 0xff12, "Bokeh1X") or 2.59 (0xff15, "Bokeh2X") on the rear roles (60, 64), so the bokeh extension ignores the app's zoom.
+  A bokeh extension session is therefore a fixed-framing 1x look; a 75mm portrait look through it is doubtful (the 2X variant may not be reachable through the public extension type).
+- Property `persist.vendor.camera.sdk.third.jpegr.enable` = 1 turns on the third-party Ultra HDR (JPEG_R) capture config (default off). A possible quality lever for later; the app would have to request JPEG_R.
+- Pipelines: the system `SatPreview` pipeline has a Leica filter node (`com.xiaomi.plugin.mileicafilter`); `ThirdNormalPreview` has none (LDC, face align, skin beautifier, gesture effects, ASD).
+  `ThirdPartySnapshotJpeg` is a plain JPEG encode. The stock Legend preview look is applied in the HAL for the system role; the port reproduces it with `PreviewTone`.
