@@ -1,0 +1,57 @@
+name: Build essential-moments camera
+
+# Private repositories only. The output APK contains Xiaomi's native libraries and models, so it must
+# never be published, attached to a release, or built in a public repository.
+on:
+  workflow_dispatch:
+    inputs:
+      port_apk_url:
+        description: Port APK (direct URL or Google Drive share link)
+        required: true
+      base_apk_url:
+        description: 18 Pro reference APK
+        required: true
+        default: https://github.com/thisismartinn/xiaomi-camera-mod/releases/download/camera-test/Mi18Pro_6.8.002090.2.apk
+      package_id:
+        description: Package id of the built app
+        required: true
+        default: com.martin.essentialmoments
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Refuse to run in a public repository
+        if: ${{ !github.event.repository.private }}
+        run: |
+          echo "::error::This workflow bundles Xiaomi files and only runs in private repositories."
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Fetch tools
+        run: scripts/fetch-tools.sh tools
+      - name: Fetch APKs
+        run: |
+          scripts/fetch-inputs.sh "${{ inputs.port_apk_url }}" port.apk
+          scripts/fetch-inputs.sh "${{ inputs.base_apk_url }}" base.apk
+      - name: Build
+        env:
+          JAVA_OPTS: -Xmx5g
+          PACKAGE_ID: ${{ inputs.package_id }}
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: scripts/build.sh base.apk port.apk essential-moments.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: essential-moments-apk
+          path: essential-moments.apk
+          retention-days: 3
+          compression-level: 0

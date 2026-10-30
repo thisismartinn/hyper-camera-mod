@@ -67,3 +67,13 @@ decode to mutable ARGB_8888 sRGB and clear the Ultra HDR gainmap on API 34+ -> L
 M3: `applyOriginalFilter(bmp, m3.bin, 200, 5500, 1.0, t)` then `applyMonochrome`, then `M3Mono`.
 `DenoiseFlow.begin` is only called from the Gallery re-edit path (`MomentBridge.render`), so the capture path needs no `libleicadenoise`.
 Validation: run the same JPEG through the port and through our build and compare the outputs before trusting ours.
+
+## Build job status (P0 + P1)
+
+`.github/workflows/build-camera.yml` (private repos only) runs `scripts/build.sh`: apktool decode of the 18 Pro APK -> `rename_package.py` (P0)
+-> `add_payload.py` with `keep-list.txt` (P1) -> apktool build -> sign (your keystore from secrets `SIGNING_KEYSTORE_B64`, `KEYSTORE_PASS`, `KEY_ALIAS`,
+otherwise an ephemeral key, which means uninstall before each new build).
+
+Tested locally on the real APKs: the build completes, the output is a valid zipaligned v3-signed APK (~261 MB), the manifest has package `com.martin.essentialmoments`,
+`extractNativeLibs=true`, no `original-package`, 23 permissions/authorities renamed (all found in the manifest and code strings), and the 14 libs and 10 asset files are packaged.
+Not tested: installing or running it on a device. Known leftover: the manifest still references `com.android.camera.permission.CAMERA_LAUNCH`, which the stock app declares (harmless if unheld).
