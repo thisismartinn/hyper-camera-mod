@@ -21,6 +21,7 @@ public final class LensEffects {
     /** Called at the start of the component's j(); returns the values for Legend mode, or null to let the stock code run. */
     public static String[] list(Object component) {
         try {
+            logCaps(component);
             if (component == null || mode(component) != LEGEND) {
                 return null;
             }
@@ -36,6 +37,30 @@ public final class LensEffects {
         } catch (Throwable e) {
             Log.w(TAG, "lens list not supplied", e);
             return null;
+        }
+    }
+
+    private static long lastCapsLog;
+
+    /** Diagnostic: whether the camera capability data (v2.l0 -> sh.a) reached the app, at most every 3 s. */
+    private static void logCaps(Object component) {
+        long now = System.currentTimeMillis();
+        if (now - lastCapsLog < 3000) {
+            return;
+        }
+        lastCapsLog = now;
+        try {
+            Object repository = Class.forName("g2.a").getMethod("j").invoke(null);
+            Object caps = repository.getClass().getMethod("x", Class.class).invoke(repository, Class.forName("v2.l0"));
+            Object data = null;
+            if (caps != null) {
+                Field a = caps.getClass().getDeclaredField("a");
+                a.setAccessible(true);
+                data = a.get(caps);
+            }
+            Log.i(TAG, "list() called, mode=0x" + Integer.toHexString(mode(component)) + " lens component v2.l0=" + (caps != null) + " capability data (sh.a)=" + (data != null));
+        } catch (Throwable e) {
+            Log.w(TAG, "capability probe failed: " + e);
         }
     }
 

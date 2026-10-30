@@ -82,6 +82,19 @@ public final class LensChip {
                 }
             });
             final int startCount = ExtType.openCount();
+            final Handler dumper = new Handler(Looper.getMainLooper());
+            dumper.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    ViewDump.dump(activity, "4 s after start");
+                }
+            }, 4000);
+            dumper.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    ViewDump.dump(activity, "12 s after start");
+                }
+            }, 12000);
             final Handler handler = new Handler(Looper.getMainLooper());
             handler.post(new Runnable() {
                 @Override
