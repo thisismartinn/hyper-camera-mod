@@ -60,3 +60,11 @@ Floor: keep-list 61.9 + dex 41.9 + stock resources = roughly 150 MB. A realistic
   `d1()` takes the generic branch. Port patch 20 removes that gate and puts 0.6, 1, 2, 3.2, 4.3, 8.6 into `NezhaLensConfig.d1()` for mode 0x100.
   The range item and the 75/85/90/100mm labels need UI code the port's (18 Pro-era) base may not have; checked later.
 - Port patch 30 drops mode 0xa7 (Pro) from the mode registry (`t3/a.d()`).
+
+## Device test 13 and patch 21
+
+- Result of the build with patches 20 and 30: viewfinder works, Pro is gone without a crash, but the strip was unchanged. Cause: the strip source is `T(IZ)[F`, which starts from the per-mode default
+  `S(I)[F` (no case for 0x100 -> generic [0.7, 1, 2, 5, 10]); the device config `d1()` patched in patch 20 is read by a different method.
+- Patch 21 returns [0.6, 1, 2, 3.2, 4.3, 8.6] from `S(I)[F` for mode 0x100.
+- The app label is now "Essential Camera" (`rename_port.py` replaces the literal Chinese label `徕卡一瞬` on the application and the two launcher activities; env `APP_LABEL` overrides).
+  Six other components still carry the label `徕卡风味版` and one experiment activity has its own label.

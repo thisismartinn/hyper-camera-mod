@@ -29,11 +29,13 @@ for dp, _, fs in os.walk(root):
             changed += 1
 if label:
     man = open(man_path, encoding="utf-8").read()
-    man, n = re.subn(r'(<application\b[^>]*?android:label=")[^"]*(")', r"\g<1>%s\g<2>" % re.escape(label).replace("\\ ", " "), man, count=1, flags=re.S)
-    if n != 1:
-        print("rename_port: application label is a resource reference; left as is")
-    else:
-        open(man_path, "w", encoding="utf-8").write(man)
+    app = re.search(r'<application\b[^>]*?android:label="([^"]*)"', man, re.S)
+    if not app or app.group(1).startswith("@"):
+        sys.exit("rename_port: application label is missing or a resource reference (%r); not handled" % (app and app.group(1)))
+    old_label = app.group(1)
+    man = man.replace('android:label="%s"' % old_label, 'android:label="%s"' % label)
+    open(man_path, "w", encoding="utf-8").write(man)
+    print("rename_port: label %r -> %r (application and every component that used it)" % (old_label, label))
 left = []
 for dp, _, fs in os.walk(root):
     for f in fs:
