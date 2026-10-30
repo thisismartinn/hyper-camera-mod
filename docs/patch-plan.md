@@ -112,3 +112,9 @@ that is not confirmed. P10 (`scripts/patches/side_fade.py`) rewrites their `disp
 - The port replaces that method with `AdaptiveLens.enumerate(manager, null, 0)` (`com.codex.leicaapp`), which builds the lens list from the visible ids and their characteristics; ~25 other stock call sites also call `AdaptiveLens` / `CameraZoomCalibration` / `MomentCaptureChain`.
   So the capture/lens layer left out of v1 is required on this phone, not optional. Once it is added, the 18 Pro base is essentially the port.
 - Tombstones in the zip are unrelated: 5 of 8 are `org.cromite.cromite` (a browser), 3 are `vendor.qti.camera.provider-service` from 2026-10-21 (earlier experiments); none is from the test run.
+
+### Device test 6: P11 gets past the camera list; crash in `Camera.onCreate`
+
+`NoSuchMethodError: No static method setupGlobalVendorTagDescriptor()V in class android.hardware.camera2.impl.CameraMetadataNative` at `v6.d.a` (called from `Camera.fs` -> `onCreate`).
+The camera calls the hidden static method directly (guarded by `H8.c.k()`, true on HyperOS) in `v6.b.Q` and `v6.d.a`; a normal app cannot link it. The port has neither call (only a log string in `v6.k`).
+P12 (`scripts/patches/vendor_tag.py`) deletes both calls; the build fails unless exactly two are found.
