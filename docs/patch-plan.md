@@ -153,3 +153,15 @@ main back camera reports role 64) and the `persist.vendor.camera.sensorffrlist` 
 (`Wr.c.c()`), so the stock app presumably gets role 0 or the property. `45-wide-id.sh` turns a final -1 into camera 0. Not confirmed to affect the HAL's
 `activeCameraMask 0` rejection; it is the first step to see whether the app's zoom/lens layer then drives the request differently.
 The nezha stock app has no per-device config class either, so there is no Nezha table to copy; the zoom stops [0.7,1,2,3.2,6.4] still come from the borrowed madrid config.
+
+## Device test 10 (P14 build, log_modes.txt)
+
+- `wide camera is lost` is gone, but `ComponentRunningSwitchZoom: getItems(): List is empty for mode 256`, `applyTargetZoom:0.0` and 143x
+  `Camera2CompatAdapter: getCapabilities(): return null for camera: -1` remain: the app cannot resolve lens (physical) camera ids.
+  Logical camera 0 reports physical ids [2,3,4]; a normal app is not given those ids, so the lens/zoom layer has nothing to work with.
+- The camera HAL (`vendor.qti.camera.provider-service_64`) crashed twice while the app configured photo-mode sessions:
+  SIGABRT `Scudo ERROR: corrupted chunk header ... double free` in `ChiFeature2Base::PruneUsecaseDescriptor -> PrunedUsecase::~PrunedUsecase`
+  (via `ChiMulticameraBase::Initialize` in `configureStreams`), and a SIGSEGV null deref in `CamX::Session::CSLSessionMessageHandler`.
+  After a provider restart every multi-camera mode (163, 256, 167) still gets `activeCameraMask 0` / ERROR_CAMERA_REQUEST; only 175 (200MP) shows frames.
+- Conclusion: the 18 Pro app's photo-mode stream setup and lens handling do not fit the 17 Ultra's multi-camera HAL; the port has its own lens layer
+  (AdaptiveLens, NezhaLensConfig) for exactly this.
