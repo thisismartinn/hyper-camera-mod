@@ -2,7 +2,7 @@
 """Port patch 66 (experiment): open the Legend extension session as BOKEH when the system property persist.em.bokeh is 1.
 
 `OemExtensionSession.open()` hard-codes extension type 0 (AUTOMATIC) twice: for `getAvailableCaptureRequestKeys(I)` and for `ExtensionSessionConfiguration(I, ...)`.
-Both now take the type from `essentialmoments.bokeh.ExtType.pick(CameraExtensionCharacteristics)`, which returns 2 (BOKEH) only when the property is "1" and the camera lists it.
+Both now take the type from `essentialmoments.bokeh.ExtType.pick(CameraExtensionCharacteristics, CameraCharacteristics)` (which also remembers both for the preview stage), which returns 2 (BOKEH) only when the property is "1" and the camera lists it.
 
 Usage: 66_bokeh_extension.py <decoded-dir>   Fails unless the anchor matches exactly once.
 """
@@ -20,6 +20,6 @@ pat = re.compile(r"(    invoke-direct \{v0\}, Lcom/codex/leicaapp/OemExtensionSe
 ms = pat.findall(t)
 if len(ms) != 1:
     sys.exit("bokeh_extension: expected exactly 1 anchor, found %d" % len(ms))
-t = pat.sub(lambda m: (m.group(1) or "") + m.group(2) + "    invoke-static {p2}, Lessentialmoments/bokeh/ExtType;->pick(Landroid/hardware/camera2/CameraExtensionCharacteristics;)I\n\n    move-result v1\n\n" + m.group(3), t)
+t = pat.sub(lambda m: (m.group(1) or "") + m.group(2) + "    invoke-static {p2, p3}, Lessentialmoments/bokeh/ExtType;->pick(Landroid/hardware/camera2/CameraExtensionCharacteristics;Landroid/hardware/camera2/CameraCharacteristics;)I\n\n    move-result v1\n\n" + m.group(3), t)
 open(path, "w", encoding="utf-8", errors="surrogateescape").write(t)
 print("bokeh_extension: extension type is now chosen by ExtType.pick")

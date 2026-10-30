@@ -2,6 +2,7 @@ package essentialmoments.bokeh;
 
 import android.graphics.ImageFormat;
 import android.graphics.SurfaceTexture;
+import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraExtensionCharacteristics;
 import android.util.Log;
 import android.util.Size;
@@ -19,9 +20,35 @@ public final class ExtType {
     private static final int AUTOMATIC = 0;
     private static final int BOKEH = 2;
 
+    private static CameraExtensionCharacteristics lastCharacteristics;
+    private static int lastType;
+    private static int lastSensorOrientation;
+
     private ExtType() {}
 
-    public static int pick(CameraExtensionCharacteristics characteristics) {
+    /** The characteristics and type of the extension session being opened, and the sensor orientation of its camera, for the preview stage. */
+    public static CameraExtensionCharacteristics characteristics() {
+        return lastCharacteristics;
+    }
+
+    public static int type() {
+        return lastType;
+    }
+
+    public static int sensorOrientation() {
+        return lastSensorOrientation;
+    }
+
+    public static int pick(CameraExtensionCharacteristics characteristics, CameraCharacteristics camera) {
+        int type = choose(characteristics);
+        lastCharacteristics = characteristics;
+        lastType = type;
+        Integer orientation = camera == null ? null : camera.get(CameraCharacteristics.SENSOR_ORIENTATION);
+        lastSensorOrientation = orientation == null ? 90 : orientation;
+        return type;
+    }
+
+    private static int choose(CameraExtensionCharacteristics characteristics) {
         try {
             String flag = property("persist.em.bokeh");
             List<Integer> supported = characteristics.getSupportedExtensions();
