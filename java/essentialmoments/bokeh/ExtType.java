@@ -26,9 +26,19 @@ public final class ExtType {
     private static boolean lastWanted;
     private static boolean opened;
 
-    /** True once a session was opened; lastWanted is what was asked for at that time. */
-    public static boolean openedWith(boolean now) {
-        return opened && lastWanted != now;
+    private static int openCount;
+
+    /** Number of extension sessions opened so far in this process. */
+    public static int openCount() {
+        return openCount;
+    }
+
+    /**
+     * True when the lens effect was asked for differently than when the last session was opened. Only meaningful once a session was opened after the caller started
+     * watching (sinceCount = openCount() at that time); before that the value belongs to the previous activity.
+     */
+    public static boolean openedWith(boolean now, int sinceCount) {
+        return opened && openCount > sinceCount && lastWanted != now;
     }
 
     private ExtType() {}
@@ -49,6 +59,7 @@ public final class ExtType {
     public static int pick(CameraExtensionCharacteristics characteristics, CameraCharacteristics camera) {
         lastWanted = wanted();
         opened = true;
+        openCount++;
         int type = choose(characteristics);
         lastCharacteristics = characteristics;
         lastType = type;

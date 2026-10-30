@@ -29,6 +29,7 @@ public final class LensChip {
     private static final String VIEW_TAG = "em_lens_chip";
 
     private static int lastMode = -1;
+    private static long lastRelaunch;
 
     private LensChip() {}
 
@@ -80,6 +81,7 @@ public final class LensChip {
                     activity.startActivity(again);
                 }
             });
+            final int startCount = ExtType.openCount();
             final Handler handler = new Handler(Looper.getMainLooper());
             handler.post(new Runnable() {
                 @Override
@@ -92,7 +94,8 @@ public final class LensChip {
                         int mode = Class.forName("com.android.camera.module.Z").getField("a").getInt(null);
                         boolean wanted = ExtType.wanted();
                         chip.setText(wanted ? "Lens effect: On" : "Lens effect: Off");
-                        if (ExtType.openedWith(wanted)) {
+                        if (ExtType.openedWith(wanted, startCount) && System.currentTimeMillis() - lastRelaunch > 5000) {
+                            lastRelaunch = System.currentTimeMillis();
                             Log.i(TAG, "lens effect changed to " + wanted + ", relaunching the camera");
                             Intent again = new Intent(activity.getIntent());
                             again.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
