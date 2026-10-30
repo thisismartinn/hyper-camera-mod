@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Test switch for the system camera extension used by the Legend session (tag EMBokeh).
  *
- * The port always opens extension type 0 (AUTOMATIC). With the system property "persist.em.bokeh" set to "1" the session is opened as extension type 2 (BOKEH) when the
+ * The port always opens extension type 0 (AUTOMATIC). With the lens effect chip on (LensChip) or the system property "persist.em.bokeh" set to "1" the session is opened as extension type 2 (BOKEH) when the
  * camera supports it, to find out whether the system's own depth-of-field processing works for a third-party app. The supported sizes of that extension are logged.
  */
 public final class ExtType {
@@ -51,6 +51,9 @@ public final class ExtType {
     private static int choose(CameraExtensionCharacteristics characteristics) {
         try {
             String flag = property("persist.em.bokeh");
+            if (!"1".equals(flag) && chipEnabled()) {
+                flag = "1";
+            }
             List<Integer> supported = characteristics.getSupportedExtensions();
             Log.i(TAG, "persist.em.bokeh=" + flag + " supported extensions=" + supported);
             if (!"1".equals(flag) || !supported.contains(BOKEH)) {
@@ -64,6 +67,15 @@ public final class ExtType {
         } catch (Throwable e) {
             Log.w(TAG, "extension type probe failed", e);
             return AUTOMATIC;
+        }
+    }
+
+    private static boolean chipEnabled() {
+        try {
+            Object app = Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+            return app != null && LensChip.enabled((android.content.Context) app);
+        } catch (Throwable e) {
+            return false;
         }
     }
 
