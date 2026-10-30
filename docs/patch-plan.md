@@ -77,3 +77,10 @@ otherwise an ephemeral key, which means uninstall before each new build).
 Tested locally on the real APKs: the build completes, the output is a valid zipaligned v3-signed APK (~261 MB), the manifest has package `com.martin.essentialmoments`,
 `extractNativeLibs=true`, no `original-package`, 23 permissions/authorities renamed (all found in the manifest and code strings), and the 14 libs and 10 asset files are packaged.
 Not tested: installing or running it on a device. Known leftover: the manifest still references `com.android.camera.permission.CAMERA_LAUNCH`, which the stock app declares (harmless if unheld).
+
+### Fix after the first device test
+
+First install crashed at launch: `ClassNotFoundException: com.martin.essentialmoments.settings.CameraSettingsSearchProvider`. The provider's authority
+string equals its class name (`com.android.camera.settings.CameraSettingsSearchProvider`), and `rename_package.py` renamed the class name in the manifest too.
+Fix: names that are also classes in the smali are now renamed only as authorities (`android:authorities=` and `://` URIs). The script also checks that every
+manifest component class (activity, service, receiver, provider) resolves to code after the rename, and fails otherwise.

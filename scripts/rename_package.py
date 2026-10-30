@@ -42,15 +42,30 @@ def main(root, new, label=None):
             mapping[name] = new + name[len(OLD):]
         else:
             mapping[name] = new + "." + name
+    # A name can also be a class name (e.g. a provider whose authority equals its class). Those are only renamed where
+    # they are used as an authority/URI, never as a component class.
+    smali_dirs = [d for d in os.listdir(root) if d.startswith("smali")]
+    clash = {n for n in mapping
+             if any(os.path.exists(os.path.join(root, d, n.replace(".", "/") + ".smali")) for d in smali_dirs)}
     names = sorted(mapping, key=len, reverse=True)  # longest first
-    pat = re.compile(r"(?<![A-Za-z0-9_.\-])(" + "|".join(re.escape(n) for n in names) + r")(?![A-Za-z0-9_\-])")
+    plain = [n for n in names if n not in clash]
+    tail = r"(?![A-Za-z0-9_\-])"
+    alts = []
+    if plain:
+        alts.append(r"(?<![A-Za-z0-9_.\-])(" + "|".join(re.escape(n) for n in plain) + r")" + tail)
+    if clash:
+        alts.append(r"(?<=://)(" + "|".join(re.escape(n) for n in clash) + r")" + tail)
+        alts.append(r'(?<=android:authorities=")(' + "|".join(re.escape(n) for n in clash) + r")" + tail)
+    pats = [re.compile(a) for a in alts]
     counts = {n: 0 for n in names}
 
     def sub(text):
         def r(m):
             counts[m.group(1)] += 1
             return mapping[m.group(1)]
-        return pat.sub(r, text)
+        for pt in pats:
+            text = pt.sub(r, text)
+        return text
 
     changed = 0
     for dirpath, _, files in os.walk(root):
@@ -88,7 +103,15 @@ def main(root, new, label=None):
             die("application label not found")
     open(man_path, "w", encoding="utf-8").write(man)
 
+    comps = re.findall(r'<(?:application|activity|service|receiver|provider)(?![-\w])[^>]*?android:name="([^"@]+)"', man, re.S)
+    unresolved = [c for c in comps if (c.startswith(OLD + ".") or c.startswith(new + ".")) and
+                  not any(os.path.exists(os.path.join(root, d, c.replace(".", "/") + ".smali")) for d in smali_dirs)]
+    if unresolved:
+        die("component classes no longer resolve to code: %s" % unresolved)
+
     print("renamed %d permissions/authorities in %d files; package -> %s" % (len(names), changed, new))
+    if clash:
+        print("names that are also classes (renamed as authorities only): %s" % sorted(clash))
     for n in names:
         print("  %5d  %s -> %s" % (counts[n], n, mapping[n]))
 
