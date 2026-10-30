@@ -13,6 +13,8 @@ work="${WORK_DIR:-$(mktemp -d)}"
 tools="${TOOLS_DIR:-$here/../tools}"
 
 java -jar "$tools/apktool.jar" d -f -o "$work/app" "$base"
+export JAVA_SMALI_DIR="$work/compat_smali"
+TOOLS_DIR="$tools" "$here/java_to_smali.sh" "$JAVA_SMALI_DIR"
 python3 -I "$here/rename_package.py" "$work/app" "$pkg" "$label"          # P0
 python3 -I "$here/add_payload.py" "$port" "$work/app" "$here/keep-list.txt"   # P1
 for p in "$here"/patches/*.sh; do [ -e "$p" ] && bash "$p" "$work/app"; done   # P2+ (added later)

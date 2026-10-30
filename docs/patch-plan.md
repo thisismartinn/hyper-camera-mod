@@ -118,3 +118,15 @@ that is not confirmed. P10 (`scripts/patches/side_fade.py`) rewrites their `disp
 `NoSuchMethodError: No static method setupGlobalVendorTagDescriptor()V in class android.hardware.camera2.impl.CameraMetadataNative` at `v6.d.a` (called from `Camera.fs` -> `onCreate`).
 The camera calls the hidden static method directly (guarded by `H8.c.k()`, true on HyperOS) in `v6.b.Q` and `v6.d.a`; a normal app cannot link it. The port has neither call (only a log string in `v6.k`).
 P12 (`scripts/patches/vendor_tag.py`) deletes both calls; the build fails unless exactly two are found.
+
+### Device test 8 (with `hidden_api_policy 1`): touch works, viewfinder only in 200MP mode
+
+With hidden-API access on, the app runs. Camera `0` opens and the photo-mode (mode 163) session configures (`onConfigured`), but every preview request fails:
+`CameraDevice-JV-0: Device error received, code 3 (ERROR_CAMERA_REQUEST)` 374 times, so no first frame ever arrives. The HAL says
+`chimcxstaticpolicy: GetRecommendedState() Invalid converted request - activeCameraMask 0 masterIndex 1` -> `TranslateL2PCamState() Failed to get recommended states for physical cameras`
+-> `ExecuteUsecaseRequestObjectCreation() ... Error: 8`. Modes 254 (operatingMode 0x0) and 175 (200MP, `PixelModule`, 0x9004) get a first frame.
+The app also reports `ComponentRunningSwitchZoom: List is empty`, `wide camera is lost` and offers the 18 Pro's zoom stops `[0.7, 1.0, 2.0, 3.2, 6.4]` (the 17 Ultra's are 0.6, 1, 2, 3.2, 4.3, 8.6).
+The HAL lists the 17 Ultra's sensors as `nezha_semco_ovx10500u ... wide` (50MP main) and `nezha_semco_s5khpe ... tele` (200MP).
+Hypothesis: the photo-mode requests carry 18 Pro (madrid) settings that the multi-camera policy of this HAL rejects; the port's lens layer (`AdaptiveLens.apply`) strips vendor keys and fixes zoom per camera.
+P13 (`request_hook.py` + `java/essentialmoments/compat/Compat.java`) routes all 70 `CaptureRequest.Builder.build()` calls through one static method that logs each distinct request (tag `EMCompat`) so the requests of mode 163 can be compared with modes 175/254. Diagnostic only; behaviour is unchanged.
+Build chain addition: `scripts/java_to_smali.sh` compiles `java/` with javac + D8 (r8 8.9.35) against android-36 and converts it to smali (dexlib2 via the apktool jar).
