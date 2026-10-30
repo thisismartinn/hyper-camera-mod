@@ -94,3 +94,11 @@ manifest component class (activity, service, receiver, provider) resolves to cod
   about 175 times in 6 s. The CTA policy selector `Th.c.a()` picks it because `Pe.b.I0()` is true on Xiaomi phones; a non-"agree" result calls `attr_cta_disagree` and `finish()`.
   The camera's generic CTA implementation (`Eu.t1`, intent builder returns null) skips the dialog. Patch P9 (`scripts/patches/cta_policy.py`) forces `I0()` false at that one call.
   The cause of the dialog's non-agree result for a non-system app is inferred (not shown in the log).
+
+### Device test 4: crash in `SideFadingLayout.dispatchDraw`
+
+`NoSuchMethodException: android.graphics.Canvas.saveUnclippedLayer [int,int,int,int]`: the three edge-fade views (`SideFadingLayout`, `SideFadingSpringBackLayout`,
+`SideFadingMiuiRecyclerView`) reflect on hidden Canvas methods (`saveUnclippedLayer`, `restoreUnclippedLayer`), which a normal app cannot use
+(log: `hiddenapi: ... api=max-target-o ... using reflection: denied`, target SDK 36). The same code is in the port, so the port presumably gets hidden-API access from the test phone's setup (root/LSPosed);
+that is not confirmed. P10 (`scripts/patches/side_fade.py`) rewrites their `dispatchDraw` to only call super, which skips the edge fade. Other hidden-API calls the camera makes
+(`Window.setExtraFlags`, `Surface.setInverseDisplayEnable`, `ActivityThread.setFootprintFlag`, ...) are denied too but the app handles them.
