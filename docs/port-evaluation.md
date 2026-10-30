@@ -37,3 +37,13 @@ Floor: keep-list 61.9 + dex 41.9 + stock resources = roughly 150 MB. A realistic
 - In a normal app the stock code finds `mSupportAvailableLegendBokehCapsInfo = false` (the caps vendor tag is not readable), so the toggle is hidden.
 - Decision: use the extension BOKEH type for the depth toggle, with software segmentation as fallback. `essentialmoments.probe.ExtProbe` (tag `EMProbe`) logs the extension types
   the system offers to the app (camera ids, physical ids, supported extensions, sizes, request keys); built into the port by `scripts/port-patches/`.
+
+## EMProbe result (device test 12, `probe.txt`, new package id)
+
+- Camera ids seen by the app: [0, 1]; camera 0 reports physical ids [2, 3, 4].
+- Camera 0 and camera 1 both offer extension types 0-4: AUTOMATIC, FACE_RETOUCH, **BOKEH**, HDR, NIGHT.
+- Camera 0 BOKEH: JPEG 4096x3072, 4096x2304, 4096x1888; preview (SurfaceTexture) 1280x960, 1280x720, 1564x720 (AUTOMATIC preview: 1440x1080, 1920x1080, 2344x1080).
+- Request keys for BOKEH include `android.extension.strength`, `android.control.zoomRatio`, `android.control.afRegions/aeRegions`, `android.jpeg.*`; no vendor keys.
+- Where to wire it in the port: `OemExtensionSession.open(...)` hardcodes extension type 0 in two places (`getAvailableCaptureRequestKeys(0)` and `new ExtensionSessionConfiguration(0, ...)`).
+  Bokeh needs type 2 and a preview surface from the BOKEH list (1280x960 for 4:3), so the session must be re-created when the toggle changes.
+- The stock toggle is gated by `mSupportAvailableLegendBokehCapsInfo` (false for a normal app); it has to be forced on.
