@@ -90,7 +90,16 @@ public final class LensChip {
                     try {
                         // Legend is the only mode left in this build, so the chip is always shown; the mode is only logged
                         int mode = Class.forName("com.android.camera.module.Z").getField("a").getInt(null);
-                        chip.setText(enabled(activity) ? "Lens effect: On" : "Lens effect: Off");
+                        boolean wanted = ExtType.wanted();
+                        chip.setText(wanted ? "Lens effect: On" : "Lens effect: Off");
+                        if (ExtType.openedWith(wanted)) {
+                            Log.i(TAG, "lens effect changed to " + wanted + ", relaunching the camera");
+                            Intent again = new Intent(activity.getIntent());
+                            again.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                            activity.finish();
+                            activity.startActivity(again);
+                            return;
+                        }
                         chip.bringToFront();
                         if (mode != lastMode) {
                             lastMode = mode;

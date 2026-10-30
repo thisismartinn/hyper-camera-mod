@@ -23,6 +23,13 @@ public final class ExtType {
     private static CameraExtensionCharacteristics lastCharacteristics;
     private static int lastType;
     private static int lastSensorOrientation;
+    private static boolean lastWanted;
+    private static boolean opened;
+
+    /** True once a session was opened; lastWanted is what was asked for at that time. */
+    public static boolean openedWith(boolean now) {
+        return opened && lastWanted != now;
+    }
 
     private ExtType() {}
 
@@ -40,6 +47,8 @@ public final class ExtType {
     }
 
     public static int pick(CameraExtensionCharacteristics characteristics, CameraCharacteristics camera) {
+        lastWanted = wanted();
+        opened = true;
         int type = choose(characteristics);
         lastCharacteristics = characteristics;
         lastType = type;
@@ -51,7 +60,7 @@ public final class ExtType {
     private static int choose(CameraExtensionCharacteristics characteristics) {
         try {
             String flag = property("persist.em.bokeh");
-            if (!"1".equals(flag) && chipEnabled()) {
+            if (!"1".equals(flag) && wanted()) {
                 flag = "1";
             }
             List<Integer> supported = characteristics.getSupportedExtensions();
@@ -68,6 +77,11 @@ public final class ExtType {
             Log.w(TAG, "extension type probe failed", e);
             return AUTOMATIC;
         }
+    }
+
+    /** True when the chip or the stock Lens effects panel asks for the lens effect. */
+    public static boolean wanted() {
+        return chipEnabled() || LensEffects.selected();
     }
 
     private static boolean chipEnabled() {
