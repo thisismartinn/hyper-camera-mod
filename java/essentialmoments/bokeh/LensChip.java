@@ -33,13 +33,35 @@ public final class LensChip {
 
     private LensChip() {}
 
-    /** True when the user turned the lens effect on. */
+    /** 0 off, 1 35mm, 2 75mm. */
+    public static int effect() {
+        try {
+            Object app = Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+            return app == null ? 0 : effect((Context) app);
+        } catch (Throwable e) {
+            return 0;
+        }
+    }
+
+    private static int effect(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (prefs.contains("effect")) {
+            return prefs.getInt("effect", 0);
+        }
+        return prefs.getBoolean(KEY, false) ? 1 : 0;
+    }
+
+    /** True when the user turned a lens effect on. */
     public static boolean enabled(Context context) {
         try {
-            return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false);
+            return effect(context) > 0;
         } catch (Throwable e) {
             return false;
         }
+    }
+
+    private static String label(int effect) {
+        return effect == 2 ? "Lens effect: 75mm" : effect == 1 ? "Lens effect: 35mm" : "Lens effect: Off";
     }
 
     public static void attach(final Activity activity) {
@@ -71,10 +93,9 @@ public final class LensChip {
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-                    boolean on = !prefs.getBoolean(KEY, false);
-                    prefs.edit().putBoolean(KEY, on).commit();
-                    Log.i(TAG, "lens effect " + (on ? "on" : "off") + ", relaunching the camera");
+                    int next = (effect(activity) + 1) % 3;
+                    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("effect", next).commit();
+                    Log.i(TAG, "lens effect " + label(next) + ", relaunching the camera");
                     Intent again = new Intent(activity.getIntent());
                     again.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
                     activity.finish();
@@ -106,7 +127,7 @@ public final class LensChip {
                         // Legend is the only mode left in this build, so the chip is always shown; the mode is only logged
                         int mode = Class.forName("com.android.camera.module.Z").getField("a").getInt(null);
                         boolean wanted = ExtType.wanted();
-                        chip.setText(wanted ? "Lens effect: On" : "Lens effect: Off");
+                        chip.setText(label(effect(activity)));
                         if (ExtType.openedWith(wanted, startCount) && System.currentTimeMillis() - lastRelaunch > 5000) {
                             lastRelaunch = System.currentTimeMillis();
                             Log.i(TAG, "lens effect changed to " + wanted + ", relaunching the camera");
