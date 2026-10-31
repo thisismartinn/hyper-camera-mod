@@ -76,6 +76,7 @@ public final class LensChip {
     }
 
     public static void attach(final Activity activity) {
+        essentialmoments.stock.StyleSync.syncFromComponent();
         try {
             if (activity == null) {
                 return;

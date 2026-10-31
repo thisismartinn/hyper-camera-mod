@@ -15,6 +15,33 @@ public final class StyleSync {
 
     private StyleSync() {}
 
+    /**
+     * At start: makes the port's saved style follow the style the stock carousel shows. The carousel keeps its own value ("M3" / "M10R", default "M10R") while the port
+     * kept a style number from earlier use (often 2 = M9), so a photo could be processed as M9 while the UI said M10R.
+     */
+    public static void syncFromComponent() {
+        try {
+            Object repository = Class.forName("g2.a").getMethod("a").invoke(null);
+            Object component = repository.getClass().getMethod("x", Class.class).invoke(repository, Class.forName("r2.C"));
+            Object value = component.getClass().getMethod("getComponentValue", int.class).invoke(component, 0x100);
+            int style = "M3".equals(value) ? 1 : "M10R".equals(value) ? 4 : -1;
+            Object app = Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+            if (style < 0 || app == null) {
+                Log.w(TAG, "style not synced at start: value=" + value);
+                return;
+            }
+            SharedPreferences prefs = ((Context) app).getSharedPreferences("lmoment_v101", Context.MODE_PRIVATE);
+            int before = prefs.getInt("style", -1);
+            if (before != style) {
+                prefs.edit().putInt("style", style).commit();
+            }
+            Class.forName("com.codex.lmport.PreviewTone").getMethod("select", int.class).invoke(null, style);
+            Log.i(TAG, "start: carousel shows " + value + " -> style " + style + " (was " + before + ")");
+        } catch (Throwable e) {
+            Log.w(TAG, "style sync at start failed", e);
+        }
+    }
+
     public static void apply(Object fragment, Object item) {
         try {
             String value = (String) item.getClass().getField("r").get(item);
