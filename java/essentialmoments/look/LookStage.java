@@ -38,8 +38,8 @@ import java.util.concurrent.TimeUnit;
 public final class LookStage implements SurfaceTexture.OnFrameAvailableListener {
     private static final String TAG = "EMLook";
 
-    private static final String VERTEX = "attribute vec4 aPos;\nattribute vec2 aTex;\nuniform mat4 uTex;\nuniform mat2 uRot;\nvarying vec2 vTex;\nvarying vec2 vPos;\n"
-            + "void main(){gl_Position=vec4(uRot*aPos.xy,0.0,1.0);vPos=aTex;vTex=(uTex*vec4(aTex,0.0,1.0)).xy;}\n";
+    private static final String VERTEX = "attribute vec4 aPos;\nattribute vec2 aTex;\nuniform mat4 uTex;\nuniform mat2 uRot;\nuniform float uZoom;\nvarying vec2 vTex;\nvarying vec2 vPos;\n"
+            + "void main(){gl_Position=vec4(uRot*aPos.xy,0.0,1.0);vPos=aTex;vTex=(uTex*vec4((aTex-0.5)/uZoom+0.5,0.0,1.0)).xy;}\n";
     private static final String FRAGMENT = "#extension GL_OES_EGL_image_external : require\nprecision mediump float;\nvarying vec2 vTex;\nvarying vec2 vPos;\n"
             + "uniform samplerExternalOES uImage;\nuniform int uStyle;\n"
             + "vec3 sat(vec3 c,float s){float y=dot(c,vec3(0.2126,0.7152,0.0722));return mix(vec3(y),c,s);}\n"
@@ -66,6 +66,7 @@ public final class LookStage implements SurfaceTexture.OnFrameAvailableListener 
     private int locTex;
     private int locRot;
     private int locStyle;
+    private int locZoom;
     private FloatBuffer quad;
     private final float[] matrix = new float[16];
     private Field styleField;
@@ -183,6 +184,7 @@ public final class LookStage implements SurfaceTexture.OnFrameAvailableListener 
         locTex = GLES20.glGetUniformLocation(program, "uTex");
         locRot = GLES20.glGetUniformLocation(program, "uRot");
         locStyle = GLES20.glGetUniformLocation(program, "uStyle");
+        locZoom = GLES20.glGetUniformLocation(program, "uZoom");
         int[] t = new int[1];
         GLES20.glGenTextures(1, t, 0);
         oes = t[0];
@@ -233,6 +235,7 @@ public final class LookStage implements SurfaceTexture.OnFrameAvailableListener 
                 style = styleField.getInt(null);
             }
             GLES20.glUniform1i(locStyle, style);
+            GLES20.glUniform1f(locZoom, Math.max(1.0f, essentialmoments.bokeh.LensZoom.factor()));
             int pos = GLES20.glGetAttribLocation(program, "aPos");
             int tex = GLES20.glGetAttribLocation(program, "aTex");
             quad.position(0);

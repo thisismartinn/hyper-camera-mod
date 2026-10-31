@@ -9,8 +9,8 @@ import essentialmoments.probe.LensLog;
 /**
  * Framing and blur of the lens effects in a BOKEH session (tag EMZoom).
  *
- * The system bokeh stays on its own lens at zoom 1.0 and the 35mm / 75mm framing is made with a centered crop region (1.5x for 35mm, 3.4x for 75mm), so the extension "thinks"
- * it is at 1.0x. persist.em.zoommode = ratio sends a zoom ratio instead; persist.em.zoom35 / persist.em.zoom75 change the factors. The blur amount is the extension strength
+ * The system bokeh ignores zoom and crop requests and stays at 1.0x, so the 35mm / 75mm framing (1.5x / 3.4x) is made by the preview stage and by Crop35 on the photo; here
+ * only the blur strength is sent. persist.em.zoommode = crop or ratio still sends a crop region or zoom ratio; persist.em.zoom35 / persist.em.zoom75 change the factors. The blur amount is the extension strength
  * (0-100) chosen with a long press on the chip.
  */
 public final class LensZoom {
@@ -20,6 +20,22 @@ public final class LensZoom {
 
     private LensZoom() {}
 
+    /** Framing factor of the current lens effect: 1.0 when no effect or no BOKEH session, else 1.5 (35mm) / 3.4 (75mm). */
+    public static float factor() {
+        try {
+            if (ExtType.type() != 2) {
+                return 1.0f;
+            }
+            int effect = LensChip.effect();
+            if (effect == 0) {
+                return 1.0f;
+            }
+            return effect == 2 ? read("persist.em.zoom75", 3.4f) : read("persist.em.zoom35", 1.5f);
+        } catch (Throwable e) {
+            return 1.0f;
+        }
+    }
+
     public static void apply(CaptureRequest.Builder builder) {
         try {
             if (ExtType.type() != 2) {
@@ -27,8 +43,10 @@ public final class LensZoom {
             }
             int effect = LensChip.effect();
             float factor = effect == 2 ? read("persist.em.zoom75", 3.4f) : read("persist.em.zoom35", 1.5f);
-            String mode = text("persist.em.zoommode", "crop");
-            if ("ratio".equals(mode)) {
+            String mode = text("persist.em.zoommode", "none");
+            if ("none".equals(mode)) {
+                // the extension ignores zoom and crop: the framing is made by the preview stage and the photo crop
+            } else if ("ratio".equals(mode)) {
                 builder.set(CaptureRequest.CONTROL_ZOOM_RATIO, factor);
             } else {
                 Rect base = LensLog.lastCrop != null ? LensLog.lastCrop : new Rect(0, 0, 4096, 3072);
