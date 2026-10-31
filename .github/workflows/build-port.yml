@@ -12,6 +12,10 @@ on:
         description: Package id of the built app
         required: true
         default: com.martin.essentialmoments
+      module:
+        description: Build the privileged-app Magisk module instead of the plain APK (one artifact only, to save Actions storage)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,10 +56,19 @@ jobs:
           SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          MODULE_OUT: ${{ inputs.module && format('{0}/essential-moments-priv-module.zip', github.workspace) || '' }}
         run: scripts/build-port.sh port.apk essential-moments.apk
       - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.module }}
         with:
           name: essential-moments-port-apk
           path: essential-moments.apk
-          retention-days: 3
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.module }}
+        with:
+          name: essential-moments-priv-module
+          path: essential-moments-priv-module.zip
+          retention-days: 1
           compression-level: 0

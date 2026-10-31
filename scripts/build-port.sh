@@ -30,3 +30,13 @@ java -jar "$tools/uber-apk-signer.jar" --apks "$work/unsigned.apk" --ks "$ks" --
   --ksAlias "$alias" --ksKeyPass "$pass" --out "$work/signed" --allowResign >/dev/null
 cp "$work"/signed/*-aligned-signed.apk "$out"
 echo "built $out ($(stat -c%s "$out") bytes)"
+
+# Optional (MODULE_OUT=<zip>): the same app as a privileged-app Magisk module. The module copy has no lib/ folder (system apps load libraries from a lib folder next to
+# the APK), so it is signed again after removing it.
+if [ -n "${MODULE_OUT:-}" ]; then
+  cp "$work/unsigned.apk" "$work/nolib.apk"
+  zip -q -d "$work/nolib.apk" 'lib/*' || true
+  java -jar "$tools/uber-apk-signer.jar" --apks "$work/nolib.apk" --ks "$ks" --ksPass "$pass" \
+    --ksAlias "$alias" --ksKeyPass "$pass" --out "$work/signed-nolib" --allowResign >/dev/null
+  "$here/make-module.sh" "$work"/signed-nolib/*-aligned-signed.apk "$out" "$work/app/AndroidManifest.xml" "$pkg" "$MODULE_OUT"
+fi
