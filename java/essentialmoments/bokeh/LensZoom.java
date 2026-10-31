@@ -18,7 +18,44 @@ public final class LensZoom {
     private static float lastFactor;
     private static int lastStrength = -1;
 
+    private static java.lang.ref.WeakReference<Object> session;
+    private static long lastRefresh;
+
     private LensZoom() {}
+
+    /** Called by the session when the app starts its repeating request: keeps the session so a new blur strength can be applied at once. */
+    public static void remember(Object extensionSession) {
+        session = new java.lang.ref.WeakReference<>(extensionSession);
+    }
+
+    /** Sends the current repeating request again, so request() applies the blur strength chosen on the slider without reopening the camera. */
+    public static void refresh() {
+        try {
+            long now = System.currentTimeMillis();
+            if (now - lastRefresh < 120) {
+                return;
+            }
+            lastRefresh = now;
+            Object s = session == null ? null : session.get();
+            if (s == null) {
+                return;
+            }
+            java.lang.reflect.Field request = s.getClass().getDeclaredField("repeating");
+            java.lang.reflect.Field executor = s.getClass().getDeclaredField("repeatingExecutor");
+            java.lang.reflect.Field callback = s.getClass().getDeclaredField("repeatingCallback");
+            request.setAccessible(true);
+            executor.setAccessible(true);
+            callback.setAccessible(true);
+            Object r = request.get(s);
+            if (r == null) {
+                return;
+            }
+            s.getClass().getMethod("setSingleRepeatingRequest", android.hardware.camera2.CaptureRequest.class, java.util.concurrent.Executor.class,
+                    android.hardware.camera2.CameraCaptureSession.CaptureCallback.class).invoke(s, r, executor.get(s), callback.get(s));
+        } catch (Throwable e) {
+            Log.w(TAG, "blur not refreshed", e);
+        }
+    }
 
     /** Framing factor of the current lens effect: 1.0 when no effect or no BOKEH session, else 1.5 (35mm) / 3.4 (75mm). */
     public static float factor() {

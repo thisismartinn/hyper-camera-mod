@@ -14,6 +14,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 /**
@@ -70,9 +72,14 @@ public final class LensChip {
         }
     }
 
+    /** Aperture shown for a blur strength (1-100): 100 is f/0.95, 1 is f/16, on a logarithmic scale. */
+    static String aperture(int strength) {
+        double f = 0.95 * Math.pow(16.0 / 0.95, (100 - Math.max(1, Math.min(100, strength))) / 99.0);
+        return f < 10 ? String.format(java.util.Locale.US, "f/%.1f", f) : String.format(java.util.Locale.US, "f/%d", Math.round(f));
+    }
+
     private static String label(int effect) {
-        String name = effect == 2 ? "Lens effect: 75mm" : effect == 1 ? "Lens effect: 35mm" : "Lens effect: Off";
-        return effect == 0 ? name : name + " | blur " + strength();
+        return effect == 2 ? "Lens effect: 75mm" : effect == 1 ? "Lens effect: 35mm" : "Lens effect: Off";
     }
 
     public static void attach(final Activity activity) {
@@ -115,20 +122,50 @@ public final class LensChip {
                 }
             });
             final int startCount = ExtType.openCount();
-            chip.setOnLongClickListener(new View.OnLongClickListener() {
+            // blur slider (extension strength 1-100, shown as an aperture from f/16 to f/0.95), only while a lens effect is on
+            final LinearLayout blur = new LinearLayout(activity);
+            blur.setOrientation(LinearLayout.HORIZONTAL);
+            blur.setGravity(Gravity.CENTER_VERTICAL);
+            GradientDrawable blurBg = new GradientDrawable();
+            blurBg.setColor(0x99000000);
+            blurBg.setCornerRadius(dp(activity, 22));
+            blur.setBackground(blurBg);
+            blur.setPadding(dp(activity, 16), dp(activity, 6), dp(activity, 16), dp(activity, 6));
+            final TextView blurLabel = new TextView(activity);
+            blurLabel.setTextColor(Color.WHITE);
+            blurLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            blurLabel.setMinWidth(dp(activity, 70));
+            final SeekBar bar = new SeekBar(activity);
+            bar.setMax(99);
+            bar.setProgress(strength() - 1);
+            blurLabel.setText(aperture(strength()));
+            blur.addView(blurLabel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            blur.addView(bar, new LinearLayout.LayoutParams(dp(activity, 230), ViewGroup.LayoutParams.WRAP_CONTENT));
+            FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            blp.bottomMargin = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.32f);
+            blur.setLayoutParams(blp);
+            blur.setElevation(dp(activity, 60));
+            blur.setVisibility(View.GONE);
+            decor.addView(blur);
+            bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override
-                public boolean onLongClick(View v) {
-                    if (effect(activity) == 0) {
-                        return true;
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    int value = progress + 1;
+                    blurLabel.setText(aperture(value));
+                    if (fromUser) {
+                        activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("strength", value).apply();
+                        LensZoom.refresh();
                     }
-                    int next = strength() >= 100 ? 25 : strength() + 25;
-                    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("strength", next).commit();
-                    Log.i(TAG, "blur strength " + next + ", relaunching the camera");
-                    Intent again = new Intent(activity.getIntent());
-                    again.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
-                    activity.finish();
-                    activity.startActivity(again);
-                    return true;
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar seekBar) {
+                }
+
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {
+                    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("strength", seekBar.getProgress() + 1).commit();
+                    LensZoom.refresh();
                 }
             });
             final Handler dumper = new Handler(Looper.getMainLooper());
@@ -166,6 +203,8 @@ public final class LensChip {
                             return;
                         }
                         chip.bringToFront();
+                        blur.setVisibility(effect(activity) == 0 ? View.GONE : View.VISIBLE);
+                        blur.bringToFront();
                         if (mode != lastMode) {
                             lastMode = mode;
                             Log.i(TAG, "mode=0x" + Integer.toHexString(mode) + " chip visible=" + (chip.getVisibility() == View.VISIBLE) + " size=" + chip.getWidth() + "x" + chip.getHeight());
