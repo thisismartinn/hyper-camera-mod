@@ -60,8 +60,19 @@ public final class LensChip {
         }
     }
 
+    /** Blur amount (extension strength 0-100), default 50. */
+    public static int strength() {
+        try {
+            Object app = Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+            return app == null ? 50 : ((Context) app).getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("strength", 50);
+        } catch (Throwable e) {
+            return 50;
+        }
+    }
+
     private static String label(int effect) {
-        return effect == 2 ? "Lens effect: 75mm" : effect == 1 ? "Lens effect: 35mm" : "Lens effect: Off";
+        String name = effect == 2 ? "Lens effect: 75mm" : effect == 1 ? "Lens effect: 35mm" : "Lens effect: Off";
+        return effect == 0 ? name : name + " | blur " + strength();
     }
 
     public static void attach(final Activity activity) {
@@ -103,6 +114,22 @@ public final class LensChip {
                 }
             });
             final int startCount = ExtType.openCount();
+            chip.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    if (effect(activity) == 0) {
+                        return true;
+                    }
+                    int next = strength() >= 100 ? 25 : strength() + 25;
+                    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("strength", next).commit();
+                    Log.i(TAG, "blur strength " + next + ", relaunching the camera");
+                    Intent again = new Intent(activity.getIntent());
+                    again.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                    activity.finish();
+                    activity.startActivity(again);
+                    return true;
+                }
+            });
             final Handler dumper = new Handler(Looper.getMainLooper());
             dumper.postDelayed(new Runnable() {
                 @Override

@@ -8,6 +8,8 @@ import android.util.Log;
 public final class LensLog {
     private static final String TAG = "EMLens";
     private static long last;
+    /** Crop region of the latest result: the coordinate space the session works in (used by the lens effect crop). */
+    public static volatile Rect lastCrop;
 
     private LensLog() {}
 
@@ -15,6 +17,10 @@ public final class LensLog {
         try {
             if (r == null) {
                 return;
+            }
+            Rect seen = r.get(CaptureResult.SCALER_CROP_REGION);
+            if (seen != null && seen.width() > 0) {
+                lastCrop = seen;
             }
             long now = System.currentTimeMillis();
             if (now - last < 500) {
