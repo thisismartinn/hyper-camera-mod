@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# DISABLED (file name ends in .off): the full M9 data is kept while the raw route for M10R is still an option.
 """Port patch 82 (size trim): delete assets/fullm9, the data of the port's full M9 pipeline (three ONNX networks, M9 filter parameters, tables; about 65 MB raw).
 
 Nothing reaches that pipeline any more (patch 62 removes the M9 style, patch 63 stops the background service). The M10R / M3 styles use assets/legend18, assets/lm_legend18, assets/leica-v4
