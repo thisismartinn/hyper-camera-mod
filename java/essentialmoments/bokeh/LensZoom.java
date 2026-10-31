@@ -13,13 +13,23 @@ public final class LensZoom {
 
     private LensZoom() {}
 
+    /** Zoom for an effect from a system property (to try other values without a rebuild), else the default. */
+    private static float read(String name, float fallback) {
+        try {
+            String v = (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class).invoke(null, name, "");
+            return v == null || v.isEmpty() ? fallback : Float.parseFloat(v);
+        } catch (Throwable e) {
+            return fallback;
+        }
+    }
+
     public static void apply(CaptureRequest.Builder builder) {
         try {
             if (ExtType.type() != 2) {
                 return;
             }
             int effect = LensChip.effect();
-            float zoom = effect == 2 ? 3.4f : 1.5f;
+            float zoom = effect == 2 ? read("persist.em.zoom75", 3.4f) : read("persist.em.zoom35", 1.5f);
             builder.set(CaptureRequest.CONTROL_ZOOM_RATIO, zoom);
             if (zoom != last) {
                 last = zoom;
