@@ -56,7 +56,37 @@ public final class ExtType {
         return lastSensorOrientation;
     }
 
+    /** Diagnostic: the vendor camera characteristics that mention legend / bokeh and whether the Legend capability record can be read by this app. */
+    private static void probeVendorKeys(CameraCharacteristics camera) {
+        try {
+            if (camera == null) {
+                return;
+            }
+            int total = 0;
+            StringBuilder found = new StringBuilder();
+            for (CameraCharacteristics.Key<?> key : camera.getKeys()) {
+                total++;
+                String name = key.getName();
+                String lower = name.toLowerCase();
+                if (lower.contains("legend") || lower.contains("bokeh") || lower.contains("capsinfo")) {
+                    Object value = null;
+                    try {
+                        value = camera.get(key);
+                    } catch (Throwable ignored) {
+                        // not readable by this app
+                    }
+                    String shown = value == null ? "null" : value instanceof byte[] ? "byte[" + ((byte[]) value).length + "]" : String.valueOf(value);
+                    found.append("\n    ").append(name).append(" = ").append(shown);
+                }
+            }
+            Log.i(TAG, "vendor keys: " + total + " characteristics keys; legend/bokeh related:" + (found.length() == 0 ? " none" : found.toString()));
+        } catch (Throwable e) {
+            Log.w(TAG, "vendor key probe failed", e);
+        }
+    }
+
     public static int pick(CameraExtensionCharacteristics characteristics, CameraCharacteristics camera) {
+        probeVendorKeys(camera);
         lastWanted = wanted();
         opened = true;
         openCount++;
