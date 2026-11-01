@@ -3,7 +3,7 @@
 
 The stock Lens effects button, panel and aperture ruler of Legend mode need two vendor capability records that a third-party app does not receive. `Ll9/h.o()` (the parser) returns its
 cached result from field W5 and `Ll9/i.m2(Ll9/h;)` (the Legend check) returns its cached answer from field m7, so `CapsFake.install(caps)` is called as the first instruction of both and
-fills the two caches with the built-in data (35mm = option 7, 75mm = option 3). persist.em.stdui = 0 switches it off.
+fills the two caches with the built-in data (35mm = option 7, 75mm = option 3). persist.em.caps = 0 switches it off.
 
 Usage: 89_fake_caps.py <decoded-dir>   Fails unless both anchors match exactly once.
 """

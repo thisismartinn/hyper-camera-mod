@@ -14,15 +14,17 @@ import java.util.HashMap;
  * The stock button, panel and aperture ruler appear only when the camera reports two vendor records (portrait bokeh and legendMode.capsInfo) that a third-party app does not
  * receive. Instead of faking the binary records, the parsed result is built directly: the capability object of the camera (class l9.h) caches it in field W5 and the Legend
  * check m2 caches its answer in m7, so install() fills both before either is used (patch 89 calls it at the start of l9.h.o() and l9.i.m2()). The Legend part is two lenses:
- * 35mm (stock option "7", framing zoom 1.5) and 75mm (option "3", tele from 3.4x), with the apertures of the ruler. Switch off with persist.em.stdui = 0.
+ * 35mm (stock option "7", framing zoom 1.5) and 75mm (option "3", tele from 3.4x), with the apertures of the ruler. Switch off with persist.em.caps = 0.
  *
  * Crash-loop breaker: every start that installs the data counts in the preferences "em_caps" (key starts); the first live preview result (LensLog) resets it. When two starts in a row
- * never reached a preview the data is blocked (key blocked) and the camera runs as before; persist.em.stdui = force ignores the block.
+ * never reached a preview the data is blocked (key blocked) and the camera runs as before; persist.em.caps = force ignores the block.
  */
 public final class CapsFake {
     private static final String TAG = "EMCaps";
     private static volatile boolean active;
     private static boolean logged;
+    private static boolean entered;
+    private static boolean skipLogged;
     private static Boolean allowed;
     private static boolean healthyMarked;
 
@@ -30,7 +32,7 @@ public final class CapsFake {
 
     /** True when the built-in capability data is in use (the stock Lens effects UI replaces the chip and the slider). */
     public static boolean active() {
-        return active && !"0".equals(property("persist.em.stdui", "1"));
+        return active && !"0".equals(property("persist.em.caps", "1"));
     }
 
     private static android.content.SharedPreferences prefs() {
@@ -46,10 +48,10 @@ public final class CapsFake {
         if (allowed == null) {
             allowed = Boolean.TRUE;
             android.content.SharedPreferences p = prefs();
-            if (p != null && !"force".equals(property("persist.em.stdui", "1"))) {
+            if (p != null && !"force".equals(property("persist.em.caps", "1"))) {
                 if (p.getBoolean("blocked", false)) {
                     allowed = Boolean.FALSE;
-                    Log.w(TAG, "built-in capabilities blocked: two starts in a row did not reach a preview (persist.em.stdui=force tries again)");
+                    Log.w(TAG, "built-in capabilities blocked: two starts in a row did not reach a preview (persist.em.caps=force tries again)");
                 } else if (p.getInt("starts", 0) >= 2) {
                     p.edit().putBoolean("blocked", true).commit();
                     allowed = Boolean.FALSE;
@@ -78,12 +80,20 @@ public final class CapsFake {
 
     public static void install(Object caps) {
         try {
-            if (caps == null || "0".equals(property("persist.em.stdui", "1")) || !allowed()) {
+            if (!entered) {
+                entered = true;
+                Log.i(TAG, "install called, persist.em.caps=" + property("persist.em.caps", "1"));
+            }
+            if (caps == null || "0".equals(property("persist.em.caps", "1")) || !allowed()) {
                 return;
             }
             CameraCharacteristics characteristics = (CameraCharacteristics) caps.getClass().getField("d").get(caps);
             Integer facing = characteristics == null ? null : characteristics.get(CameraCharacteristics.LENS_FACING);
             if (facing == null || facing != CameraCharacteristics.LENS_FACING_BACK) {
+                if (!skipLogged) {
+                    skipLogged = true;
+                    Log.i(TAG, "skipped: lens facing " + facing);
+                }
                 return;
             }
             Field cache = caps.getClass().getField("W5");
