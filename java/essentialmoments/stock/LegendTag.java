@@ -29,6 +29,11 @@ public final class LegendTag {
         return value;
     }
 
+    /** The same value as an int, for the places that overwrite a legendmode byte that is already in the photo's EXIF. */
+    public static int valueInt() {
+        return (int) value();
+    }
+
     public static String json(String template) {
         return template.replace("\"88b0\":\"1\"", "\"88b0\":\"" + value() + "\"");
     }
