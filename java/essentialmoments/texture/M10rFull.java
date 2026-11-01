@@ -3,6 +3,9 @@ package essentialmoments.texture;
 import android.content.Context;
 import android.util.Log;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -16,6 +19,7 @@ import java.lang.reflect.Method;
  *
  *   persist.em.m10rfull = 1   the full M9 chain (FullM9Engine: ONNX style graphs, texture recovery), the heaviest and slowest
  *   persist.em.native   = 0   turns the original native chain off (default on): M10R goes back to LegacyQuality
+ *   persist.em.m10rbin  = 0   keeps the M9 filter parameters in the native chain (default: the M10R file, assets/legend18, as the M10R look needs)
  *
  * Both fall back to LegacyQuality when they throw or return nothing, so a photo is never lost.
  */
@@ -58,7 +62,7 @@ public final class M10rFull {
                 Log.w(TAG, "full M9 chain unavailable, using the M10R style models", e);
             }
         } else {
-            byte[] out = original(jpeg, shot, start);
+            byte[] out = original(context, jpeg, shot, start);
             if (out != null) {
                 return out;
             }
@@ -67,11 +71,14 @@ public final class M10rFull {
     }
 
     /** The original chain in M9 mode; the mode flag is put back afterwards because the camera session code reads it too. Returns null when the chain did not produce a new picture. */
-    private static byte[] original(byte[] jpeg, Object shot, long start) {
+    private static synchronized byte[] original(Context context, byte[] jpeg, Object shot, long start) {
         Class<?> post = null;
         Field mode = null;
+        Field bin = null;
+        Object previousBin = null;
         boolean previous = false;
         boolean changed = false;
+        boolean binChanged = false;
         try {
             post = Class.forName(POST);
             mode = post.getDeclaredField("useM3");
@@ -79,6 +86,21 @@ public final class M10rFull {
             previous = mode.getBoolean(null);
             post.getMethod("setMode", String.class).invoke(null, "M9");
             changed = true;
+            // the M10R look is the M9 chain with the M10R filter-parameter file in the warm original filter (the chain itself only knows M3 and M9)
+            if (!"0".equals(property("persist.em.m10rbin"))) {
+                String path = m10rBin(context);
+                if (path != null) {
+                    Method ensure = post.getDeclaredMethod("ensureModels");
+                    ensure.setAccessible(true);
+                    ensure.invoke(null);
+                    bin = post.getDeclaredField("m9ModelPath");
+                    bin.setAccessible(true);
+                    previousBin = bin.get(null);
+                    bin.set(null, path);
+                    binChanged = true;
+                    Log.i(TAG, "M10R filter parameters: " + path);
+                }
+            }
             Method m = post.getMethod("processOriginal", byte[].class, Object.class);
             byte[] out = (byte[]) m.invoke(null, jpeg, shot);
             if (out != null && out.length > 0 && out != jpeg) {
@@ -91,6 +113,13 @@ public final class M10rFull {
         } catch (Throwable e) {
             Log.w(TAG, "original native chain unavailable, using the M10R style models", e);
         } finally {
+            if (binChanged) {
+                try {
+                    bin.set(null, previousBin);
+                } catch (Throwable ignored) {
+                    // M10R file stays selected
+                }
+            }
             if (changed) {
                 try {
                     post.getMethod("setMode", String.class).invoke(null, previous ? "M3" : "M9");
@@ -100,6 +129,31 @@ public final class M10rFull {
             }
         }
         return null;
+    }
+
+    /** The M10R filter-parameter file of the APK (assets/legend18), copied next to the other model files; null when it cannot be provided. */
+    private static String m10rBin(Context context) {
+        try {
+            File out = new File(context.getFilesDir(), "leica_filter_param_m10r_snapshot.bin");
+            if (!out.exists() || out.length() == 0) {
+                InputStream in = context.getAssets().open("legend18/leica_filter_param_m10r_snapshot.bin");
+                FileOutputStream os = new FileOutputStream(out);
+                try {
+                    byte[] buffer = new byte[65536];
+                    int n;
+                    while ((n = in.read(buffer)) > 0) {
+                        os.write(buffer, 0, n);
+                    }
+                } finally {
+                    os.close();
+                    in.close();
+                }
+            }
+            return out.getAbsolutePath();
+        } catch (Throwable e) {
+            Log.w(TAG, "M10R filter parameters unavailable, M9 parameters stay", e);
+            return null;
+        }
     }
 
     private static byte[] legacy(Context context, byte[] jpeg, Object shot, int[] choice) throws Exception {
