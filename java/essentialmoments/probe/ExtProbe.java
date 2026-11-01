@@ -72,6 +72,9 @@ public final class ExtProbe {
                 }
             }
         }
+        if (!ExtTest.text("persist.em.probedsp", "").isEmpty() || !ExtTest.text("persist.em.dspenv", "").isEmpty()) {
+            DspProbe.run(context);
+        }
         String rawId = ExtTest.text("persist.em.proberaw", "");
         if (!rawId.isEmpty()) {
             long delay = 12000;

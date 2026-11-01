@@ -203,6 +203,7 @@ public final class LensChip {
                         boolean wanted = ExtType.wanted();
                         chip.setText(label(effect(activity)));
                         boolean stockUi = essentialmoments.stock.CapsFake.active();
+                        StockLensLog.log();
                         if ((ExtType.openedWith(wanted, startCount) || ExtType.effectChanged(effect(activity), startCount)) && System.currentTimeMillis() - lastRelaunch > 5000) {
                             lastRelaunch = System.currentTimeMillis();
                             Log.i(TAG, "lens effect changed to " + wanted + ", relaunching the camera");
