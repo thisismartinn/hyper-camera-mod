@@ -18,6 +18,7 @@ public final class LensLog {
             if (r == null) {
                 return;
             }
+            essentialmoments.stock.CapsFake.healthy();
             Rect seen = r.get(CaptureResult.SCALER_CROP_REGION);
             if (seen != null && seen.width() > 0) {
                 lastCrop = seen;

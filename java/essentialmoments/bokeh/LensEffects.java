@@ -64,6 +64,61 @@ public final class LensEffects {
         }
     }
 
+    private static int lastStock = -2;
+
+    /** The lens effect chosen in the stock panel: 0 none, 1 35mm, 2 75mm, or -1 when the stock UI is not in use or its value cannot be read. */
+    public static int stockEffect() {
+        try {
+            if (!essentialmoments.stock.CapsFake.active()) {
+                return -1;
+            }
+            Object value = component("v2.z");
+            int effect = "7".equals(value) ? 1 : "3".equals(value) ? 2 : ("1000".equals(value) || "0".equals(value)) ? 0 : -1;
+            if (effect != lastStock) {
+                lastStock = effect;
+                Log.i(TAG, "stock lens effect value " + value + " -> effect " + effect);
+            }
+            return effect;
+        } catch (Throwable e) {
+            return -1;
+        }
+    }
+
+    private static int lastStockStrength = -2;
+
+    /** Blur strength (1-100) from the stock aperture ruler (component v2.L, a value such as "2.8"), or -1 when it cannot be read. */
+    public static int stockStrength() {
+        try {
+            if (!essentialmoments.stock.CapsFake.active()) {
+                return -1;
+            }
+            Object value = component("v2.L");
+            if (value == null) {
+                return -1;
+            }
+            double f = Double.parseDouble(String.valueOf(value).trim());
+            if (f <= 0) {
+                return -1;
+            }
+            // inverse of LensChip.aperture(): f/0.95 is 100, f/16 is 1, logarithmic
+            double s = 100 - 99 * Math.log(Math.max(0.95, Math.min(16.0, f)) / 0.95) / Math.log(16.0 / 0.95);
+            int strength = (int) Math.round(Math.max(1, Math.min(100, s)));
+            if (strength != lastStockStrength) {
+                lastStockStrength = strength;
+                Log.i(TAG, "stock aperture " + value + " -> blur strength " + strength);
+            }
+            return strength;
+        } catch (Throwable e) {
+            return -1;
+        }
+    }
+
+    private static Object component(String className) throws Exception {
+        Object repository = Class.forName("g2.a").getMethod("j").invoke(null);
+        Object component = repository.getClass().getMethod("x", Class.class).invoke(repository, Class.forName(className));
+        return component == null ? null : component.getClass().getMethod("getComponentValue", int.class).invoke(component, LEGEND);
+    }
+
     /** True when the saved Legend lens effect is 35mm or 75mm. */
     public static boolean selected() {
         try {

@@ -27,6 +27,12 @@ public final class ExtType {
     private static boolean opened;
 
     private static int openCount;
+    private static int lastEffect;
+
+    /** True when the lens effect (0 off, 1 35mm, 2 75mm) differs from the one the last session was opened with. */
+    public static boolean effectChanged(int now, int sinceCount) {
+        return opened && openCount > sinceCount && lastEffect != now;
+    }
 
     /** Number of extension sessions opened so far in this process. */
     public static int openCount() {
@@ -88,6 +94,7 @@ public final class ExtType {
     public static int pick(CameraExtensionCharacteristics characteristics, CameraCharacteristics camera) {
         probeVendorKeys(camera);
         lastWanted = wanted();
+        lastEffect = LensChip.effect();
         opened = true;
         openCount++;
         int type = choose(characteristics);

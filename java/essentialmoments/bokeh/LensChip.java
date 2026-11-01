@@ -31,6 +31,7 @@ public final class LensChip {
     private static final String VIEW_TAG = "em_lens_chip";
 
     private static int lastMode = -1;
+    private static int lastStrength = -1;
     private static long lastRelaunch;
 
     private LensChip() {}
@@ -46,6 +47,10 @@ public final class LensChip {
     }
 
     private static int effect(Context context) {
+        int stock = LensEffects.stockEffect();
+        if (stock >= 0) {
+            return stock;
+        }
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (prefs.contains("effect")) {
             return prefs.getInt("effect", 0);
@@ -64,6 +69,10 @@ public final class LensChip {
 
     /** Blur amount (extension strength 0-100), default 50. */
     public static int strength() {
+        int stock = LensEffects.stockStrength();
+        if (stock > 0) {
+            return stock;
+        }
         try {
             Object app = Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
             return app == null ? 50 : ((Context) app).getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("strength", 50);
@@ -193,7 +202,8 @@ public final class LensChip {
                         int mode = Class.forName("com.android.camera.module.Z").getField("a").getInt(null);
                         boolean wanted = ExtType.wanted();
                         chip.setText(label(effect(activity)));
-                        if (ExtType.openedWith(wanted, startCount) && System.currentTimeMillis() - lastRelaunch > 5000) {
+                        boolean stockUi = essentialmoments.stock.CapsFake.active();
+                        if ((ExtType.openedWith(wanted, startCount) || ExtType.effectChanged(effect(activity), startCount)) && System.currentTimeMillis() - lastRelaunch > 5000) {
                             lastRelaunch = System.currentTimeMillis();
                             Log.i(TAG, "lens effect changed to " + wanted + ", relaunching the camera");
                             Intent again = new Intent(activity.getIntent());
@@ -202,9 +212,18 @@ public final class LensChip {
                             activity.startActivity(again);
                             return;
                         }
+                        // the stock Lens effects UI replaces the chip and the slider; the ruler's aperture is the blur
+                        chip.setVisibility(stockUi ? View.GONE : View.VISIBLE);
                         chip.bringToFront();
-                        blur.setVisibility(effect(activity) != 1 ? View.GONE : View.VISIBLE);
+                        blur.setVisibility(stockUi || effect(activity) != 1 ? View.GONE : View.VISIBLE);
                         blur.bringToFront();
+                        if (stockUi) {
+                            int s = strength();
+                            if (s != lastStrength) {
+                                lastStrength = s;
+                                LensZoom.refresh();
+                            }
+                        }
                         if (mode != lastMode) {
                             lastMode = mode;
                             Log.i(TAG, "mode=0x" + Integer.toHexString(mode) + " chip visible=" + (chip.getVisibility() == View.VISIBLE) + " size=" + chip.getWidth() + "x" + chip.getHeight());
