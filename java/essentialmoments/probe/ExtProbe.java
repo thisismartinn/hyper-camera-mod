@@ -74,7 +74,13 @@ public final class ExtProbe {
         }
         String rawId = ExtTest.text("persist.em.proberaw", "");
         if (!rawId.isEmpty()) {
-            Thread.sleep(2000);
+            long delay = 12000;
+            try {
+                delay = Long.parseLong(ExtTest.text("persist.em.rawdelay", "12000").trim());
+            } catch (NumberFormatException ignored) {
+                // default
+            }
+            Thread.sleep(delay);
             RawTest.run(context, rawId);
         }
         String openId = ExtTest.text("persist.em.probeopen", "");

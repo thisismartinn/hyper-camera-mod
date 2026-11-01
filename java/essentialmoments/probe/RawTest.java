@@ -36,7 +36,7 @@ import java.util.concurrent.Executor;
  *
  * Switched on by persist.em.proberaw = a camera id (0 = the logical main camera). With persist.em.rawphys = a physical id (4 = the 75mm lens) the RAW stream is taken from that
  * physical camera of the logical camera. It opens its own camera session, so the camera app's own preview on that id is interrupted: start the camera app, wait for this to run
- * (about eight seconds after the app starts), read the log and restart the app. It logs the RAW sizes, the sensor description, one frame (sizes, value statistics) and writes
+ * (12 seconds after the app starts, persist.em.rawdelay in milliseconds), read the log and restart the app. It logs the RAW sizes, the sensor description, one frame (sizes, value statistics) and writes
  * a DNG into the app's external files folder (the path is logged). Nothing is shown.
  */
 public final class RawTest {

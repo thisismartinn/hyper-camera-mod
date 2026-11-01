@@ -14,7 +14,7 @@ import java.util.HashMap;
  * The stock button, panel and aperture ruler appear only when the camera reports two vendor records (portrait bokeh and legendMode.capsInfo) that a third-party app does not
  * receive. Instead of faking the binary records, the parsed result is built directly: the capability object of the camera (class l9.h) caches it in field W5 and the Legend
  * check m2 caches its answer in m7, so install() fills both before either is used (patch 89 calls it at the start of l9.h.o() and l9.i.m2()). The Legend part is two lenses:
- * 35mm (stock option "7", framing zoom 1.5) and 75mm (option "3", tele from 3.4x), with the apertures of the ruler. Switch off with persist.em.caps = 0.
+ * 35mm (stock option "7") and 75mm (option "3", tele from 3.4x), with the apertures of the ruler and a default aperture per option. Switch off with persist.em.caps = 0.
  *
  * Crash-loop breaker: every start that installs the data counts in the preferences "em_caps" (key starts); the first live preview result (LensLog) resets it. When two starts in a row
  * never reached a preview the data is blocked (key blocked) and the camera runs as before; persist.em.caps = force ignores the block.
@@ -122,13 +122,13 @@ public final class CapsFake {
         a.getField("g").setFloat(caps, 1.0f);
         a.getField("h").set(caps, new ArrayList<Object>());
         ArrayList<Object> lenses = new ArrayList<>();
-        lenses.add(lens(35f, 7, 1.5f, 0f, 0f));
-        lenses.add(lens(75f, 3, 3.4f, 3.4f, 4.3f));
+        lenses.add(lens(35f, 7, 0f, 0f, 2.0f));
+        lenses.add(lens(75f, 3, 3.4f, 4.3f, 2.0f));
         a.getField("i").set(caps, lenses);
         return caps;
     }
 
-    private static Object lens(float focal, int mode, float zoom, float zoomStart, float zoomEnd) throws Exception {
+    private static Object lens(float focal, int mode, float zoomStart, float zoomEnd, float defaultAperture) throws Exception {
         Class<?> b = Class.forName("sh.b");
         Object lens = b.getDeclaredConstructor().newInstance();
         b.getField("c").setFloat(lens, focal);
@@ -143,9 +143,11 @@ public final class CapsFake {
             apertures.add(f);
         }
         b.getField("h").set(lens, apertures);
-        HashMap<Integer, Float> zooms = new HashMap<>();
-        zooms.put(mode, zoom);
-        b.getField("i").set(lens, zooms);
+        // sh.b.i is the default aperture map (option -> f-number): the aperture component looks its default up by the current lens option, 1000 (no lens effect) included
+        HashMap<Integer, Float> defaults = new HashMap<>();
+        defaults.put(1000, 1.4f);
+        defaults.put(mode, defaultAperture);
+        b.getField("i").set(lens, defaults);
         return lens;
     }
 
