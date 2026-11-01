@@ -105,11 +105,52 @@ public final class ExtProbe {
                 } catch (Throwable e) {
                     ext = "failed: " + e;
                 }
+                resolution(cc, id);
                 Log.i(TAG, "id " + id + (known.contains(id) ? " (listed)" : " (HIDDEN but readable)") + " facing=" + facing + " focal=" + java.util.Arrays.toString(focal)
                         + " sensor=" + sensor + " active=" + active + " extensions=" + ext);
             } catch (Throwable e) {
                 // unknown id: nothing to log for 0-63, but say so for the ids the logical camera names as physical
             }
+        }
+    }
+
+    /** Full-resolution sensor mode and in-sensor zoom: capabilities, maximum-resolution sizes and the vendor characteristics that mention them. */
+    private static void resolution(CameraCharacteristics cc, String id) {
+        try {
+            int[] caps = cc.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES);
+            Log.i(TAG, "id " + id + " capabilities=" + java.util.Arrays.toString(caps) + " (16 = ultra high resolution sensor, 3 = raw)");
+        } catch (Throwable e) {
+            Log.w(TAG, "id " + id + " capabilities failed: " + e);
+        }
+        try {
+            android.graphics.Rect max = cc.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE_MAXIMUM_RESOLUTION);
+            android.hardware.camera2.params.StreamConfigurationMap map = cc.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP_MAXIMUM_RESOLUTION);
+            Log.i(TAG, "id " + id + " maxResolution active=" + max
+                    + (map == null ? " streamMap=null"
+                    : " jpeg=" + java.util.Arrays.toString(map.getOutputSizes(ImageFormat.JPEG)) + " raw=" + java.util.Arrays.toString(map.getOutputSizes(ImageFormat.RAW_SENSOR))));
+        } catch (Throwable e) {
+            Log.w(TAG, "id " + id + " maximum resolution failed: " + e);
+        }
+        try {
+            StringBuilder found = new StringBuilder();
+            for (CameraCharacteristics.Key<?> key : cc.getKeys()) {
+                String name = key.getName();
+                String lower = name.toLowerCase();
+                if (lower.contains("insensor") || lower.contains("remosaic") || lower.contains("fullsize") || lower.contains("quad") || lower.contains("supportedfeatures")
+                        || lower.contains("binning")) {
+                    Object value = null;
+                    try {
+                        value = cc.get(key);
+                    } catch (Throwable ignored) {
+                        // not readable by this app
+                    }
+                    String shown = value == null ? "null" : value instanceof byte[] ? java.util.Arrays.toString((byte[]) value) : value instanceof int[] ? java.util.Arrays.toString((int[]) value) : String.valueOf(value);
+                    found.append("\n    ").append(name).append(" = ").append(shown);
+                }
+            }
+            Log.i(TAG, "id " + id + " sensor-mode characteristics:" + (found.length() == 0 ? " none" : found.toString()));
+        } catch (Throwable e) {
+            Log.w(TAG, "id " + id + " characteristics scan failed: " + e);
         }
     }
 
