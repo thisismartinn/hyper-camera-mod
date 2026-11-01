@@ -21,6 +21,8 @@ for d in sorted(os.listdir(root)):
     if not d.startswith("smali"):
         continue
     for base, _, files in os.walk(os.path.join(root, d)):
+        if "/essentialmoments" in base.replace(os.sep, "/") + "/":
+            continue  # our own classes hold the notice phrases as data (NoticeGuard); they must not be emptied
         for f in files:
             if not f.endswith(".smali"):
                 continue
