@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Port patch 90: optional full M9 chain for M10R photos (java: essentialmoments.texture.M10rFull).
+"""Port patch 90: alternative renderers for M10R photos (java: essentialmoments.texture.M10rFull): the original author's native chain (LegendaryPostProcessor.processOriginal, default on, persist.em.native=0 turns it off) and the full M9 chain (persist.em.m10rfull=1).
 
 `MomentBridge.render` picks the renderer by style: tone catalog -> ToneEngine, style 8 -> FullM9Engine (the full M9 chain), everything else (M3, M10R) -> LegacyQuality. Before the style-8
-test this adds: if M10rFull.enabled(style) then return M10rFull.render(...). The switch is the system property persist.em.m10rfull = 1 (default off, so nothing changes); the full chain
-falls back to the M10R style models when it fails.
+test this adds: if M10rFull.enabled(style) then return M10rFull.render(...). Both renderers fall back to the M10R style models (LegacyQuality) when they fail.
 
 Usage: 90_m10r_full.py <decoded-dir>   Fails unless the anchor matches exactly once.
 """
