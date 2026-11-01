@@ -23,7 +23,8 @@ public final class Crop35 {
             ExifInterface.TAG_SUBSEC_TIME_DIGITIZED, ExifInterface.TAG_MAKE, ExifInterface.TAG_MODEL, ExifInterface.TAG_SOFTWARE, ExifInterface.TAG_ORIENTATION,
             ExifInterface.TAG_EXPOSURE_TIME, ExifInterface.TAG_F_NUMBER, "PhotographicSensitivity", ExifInterface.TAG_EXPOSURE_BIAS_VALUE,
             ExifInterface.TAG_EXPOSURE_PROGRAM, ExifInterface.TAG_METERING_MODE, ExifInterface.TAG_FLASH, ExifInterface.TAG_FOCAL_LENGTH, ExifInterface.TAG_WHITE_BALANCE,
-            "LensMake", "LensModel", ExifInterface.TAG_GPS_LATITUDE, ExifInterface.TAG_GPS_LATITUDE_REF, ExifInterface.TAG_GPS_LONGITUDE,
+            "LensMake", "LensModel", "ISOSpeedRatings", "ISOSpeed", "SensitivityType", "ShutterSpeedValue", "ApertureValue", "BrightnessValue", "MaxApertureValue", "LightSource",
+            ExifInterface.TAG_GPS_LATITUDE, ExifInterface.TAG_GPS_LATITUDE_REF, ExifInterface.TAG_GPS_LONGITUDE,
             ExifInterface.TAG_GPS_LONGITUDE_REF, ExifInterface.TAG_GPS_ALTITUDE, ExifInterface.TAG_GPS_ALTITUDE_REF, ExifInterface.TAG_GPS_TIMESTAMP, ExifInterface.TAG_GPS_DATESTAMP};
 
     private Crop35() {}

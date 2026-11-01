@@ -14,37 +14,43 @@ import java.lang.reflect.Method;
  */
 public final class Meter {
     private static final String TAG = "EMMeter";
-    private static volatile Object shot;
-    private static byte[] lastJpeg;
     private static Object lastSettings;
 
     private Meter() {}
 
-    /** The shot object of the render in progress (the capture result is read from it). */
-    public static void remember(Object s) {
-        shot = s;
+    /**
+     * Start of a render: measures lux and colour temperature from the JPEG of this shot (its EXIF still holds exposure time, aperture and ISO; the copy that reaches the style
+     * models may not) and from the capture result of the shot object.
+     */
+    public static synchronized void begin(byte[] jpeg, Object shot) {
+        lastSettings = null;
+        try {
+            if ("0".equals(property("persist.em.m10rmeter", "1")) || jpeg == null) {
+                return;
+            }
+            Method m = Class.forName("com.codex.fullm9.FullM9Engine").getDeclaredMethod("settings", byte[].class, Object.class);
+            m.setAccessible(true);
+            lastSettings = m.invoke(null, jpeg, shot);
+            Log.i(TAG, "settings lux=" + field(lastSettings, "lux") + " cct=" + field(lastSettings, "cct") + " provenance=" + field(lastSettings, "provenance"));
+        } catch (Throwable e) {
+            lastSettings = null;
+            Log.w(TAG, "not measured, fixed values stay", e);
+        }
     }
 
     public static int lux(byte[] jpeg) {
-        return value(jpeg, true);
+        return value(true);
     }
 
     public static int cct(byte[] jpeg) {
-        return value(jpeg, false);
+        return value(false);
     }
 
-    private static synchronized int value(byte[] jpeg, boolean lux) {
+    private static synchronized int value(boolean lux) {
         int fallback = lux ? 200 : 5500;
         try {
-            if ("0".equals(property("persist.em.m10rmeter", "1")) || jpeg == null) {
+            if (lastSettings == null) {
                 return fallback;
-            }
-            if (jpeg != lastJpeg || lastSettings == null) {
-                Method m = Class.forName("com.codex.fullm9.FullM9Engine").getDeclaredMethod("settings", byte[].class, Object.class);
-                m.setAccessible(true);
-                lastSettings = m.invoke(null, jpeg, shot);
-                lastJpeg = jpeg;
-                Log.i(TAG, "settings lux=" + field(lastSettings, "lux") + " cct=" + field(lastSettings, "cct") + " provenance=" + field(lastSettings, "provenance"));
             }
             String provenance = String.valueOf(field(lastSettings, "provenance"));
             boolean measured = lux ? (provenance.contains("EXIF") || provenance.contains("lux")) : provenance.contains("CCT");
@@ -52,9 +58,7 @@ public final class Meter {
                 return fallback;
             }
             int v = ((Integer) field(lastSettings, lux ? "lux" : "cct")).intValue();
-            int min = lux ? 1 : 1500;
-            int max = lux ? 999 : 20000;
-            int out = Math.max(min, Math.min(max, v));
+            int out = Math.max(lux ? 1 : 1500, Math.min(lux ? 999 : 20000, v));
             Log.i(TAG, (lux ? "lux " : "cct ") + out + " (was " + fallback + ")");
             return out;
         } catch (Throwable e) {
