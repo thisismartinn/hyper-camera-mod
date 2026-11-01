@@ -58,6 +58,24 @@ public final class LegendContainer {
             byte[] rest = new byte[jpeg.length - pos];
             System.arraycopy(jpeg, pos, rest, 0, rest.length);
 
+            // the official M3 EXIF: model name without the camera's suffix and the Xiaomi tags the Gallery's Leica frames read
+            double zoom = essentialmoments.bokeh.LensZoom.factor();
+            int exif = -1;
+            for (int i = 0; i < segments.size(); i++) {
+                Segment s = segments.get(i);
+                if (s.marker == 0xE1 && startsWith(s.payload, new byte[] {'E', 'x', 'i', 'f', 0, 0}) && (exif < 0 || s.payload.length > segments.get(exif).payload.length)) {
+                    exif = i;
+                }
+            }
+            if (exif >= 0) {
+                byte[] edited = LegendExif.apply(segments.get(exif).payload, zoom);
+                if (edited != null) {
+                    segments.get(exif).payload = edited;
+                } else {
+                    Log.w(TAG, "EXIF block not edited, Leica frames may not recognise the photo");
+                }
+            }
+
             // the base image: a JPEG of the picture itself
             Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
             if (bitmap == null) {
@@ -93,7 +111,7 @@ public final class LegendContainer {
             if (segments.get(xmp).payload.length + 2 > 65535) {
                 return jpeg;
             }
-            byte[] customize = concat("XIAOMI_CUSTOMIZE\u0000\u0001\u0001".getBytes(StandardCharsets.ISO_8859_1), CUSTOMIZE.getBytes(StandardCharsets.UTF_8));
+            byte[] customize = concat("XIAOMI_CUSTOMIZE\u0000\u0001\u0001".getBytes(StandardCharsets.ISO_8859_1), CUSTOMIZE.replace("1.2000000476837158", String.valueOf(zoom)).getBytes(StandardCharsets.UTF_8));
             segments.add(xmp + 1, new Segment(0xE4, customize));
 
             // main image check: fill the placeholder once the position of the image data is known
