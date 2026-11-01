@@ -36,7 +36,13 @@ public final class LensLog {
             } catch (Throwable ignored) {
                 // key not present in extension results
             }
-            Log.i(TAG, "zoomRatio=" + zoom + " focalLength=" + focal + " crop=" + crop + " physical=" + physical);
+            Integer strength = null;
+            try {
+                strength = r.get(CaptureResult.EXTENSION_STRENGTH);
+            } catch (Throwable ignored) {
+                // key not present in extension results
+            }
+            Log.i(TAG, "extType=" + essentialmoments.bokeh.ExtType.type() + " zoomRatio=" + zoom + " focalLength=" + focal + " crop=" + crop + " physical=" + physical + " strength=" + strength);
         } catch (Throwable e) {
             Log.w(TAG, "log failed", e);
         }

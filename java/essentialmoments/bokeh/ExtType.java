@@ -106,6 +106,19 @@ public final class ExtType {
             }
             List<Integer> supported = characteristics.getSupportedExtensions();
             Log.i(TAG, "persist.em.bokeh=" + flag + " supported extensions=" + supported);
+            String forced = property("persist.em.exttype");
+            if (!"0".equals(forced) && !forced.isEmpty()) {
+                try {
+                    int want = Integer.parseInt(forced.trim());
+                    if (supported.contains(want)) {
+                        Log.i(TAG, "persist.em.exttype=" + want + ": extension type forced");
+                        return want;
+                    }
+                    Log.w(TAG, "persist.em.exttype=" + want + " is not supported here");
+                } catch (NumberFormatException e) {
+                    Log.w(TAG, "persist.em.exttype is not a number: " + forced);
+                }
+            }
             if (!"1".equals(flag) || !supported.contains(BOKEH)) {
                 return AUTOMATIC;
             }

@@ -73,8 +73,25 @@ public final class LensZoom {
         }
     }
 
+    /** Test switch persist.em.test = 1: sends persist.em.testzoom (default 3.4) as zoom ratio and persist.em.teststrength (default 100) to a session of any extension type. */
+    private static void test(CaptureRequest.Builder builder) {
+        float zoom = read("persist.em.testzoom", 3.4f);
+        int strength = (int) read("persist.em.teststrength", 100f);
+        builder.set(CaptureRequest.CONTROL_ZOOM_RATIO, zoom);
+        builder.set(CaptureRequest.EXTENSION_STRENGTH, strength);
+        if (zoom != lastFactor || strength != lastStrength) {
+            lastFactor = zoom;
+            lastStrength = strength;
+            Log.i(TAG, "test: extension type " + ExtType.type() + " zoom " + zoom + " strength " + strength);
+        }
+    }
+
     public static void apply(CaptureRequest.Builder builder) {
         try {
+            if ("1".equals(text("persist.em.test", "0"))) {
+                test(builder);
+                return;
+            }
             if (ExtType.type() != 2) {
                 return;
             }

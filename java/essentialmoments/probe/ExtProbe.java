@@ -42,6 +42,11 @@ public final class ExtProbe {
         CameraManager cm = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
         String[] ids = cm.getCameraIdList();
         Log.i(TAG, "camera ids=" + java.util.Arrays.toString(ids));
+        try {
+            probeHidden(cm, ids);
+        } catch (Throwable e) {
+            Log.w(TAG, "hidden id probe failed", e);
+        }
         for (String id : ids) {
             CameraCharacteristics cc = cm.getCameraCharacteristics(id);
             Integer facing = cc.get(CameraCharacteristics.LENS_FACING);
@@ -64,6 +69,46 @@ public final class ExtProbe {
                 } catch (Throwable e) {
                     Log.w(TAG, "camera " + id + " ext " + name + " keys failed: " + e);
                 }
+            }
+        }
+        String openId = ExtTest.text("persist.em.probeopen", "");
+        if (!openId.isEmpty()) {
+            Thread.sleep(6000);
+            ExtTest.openAndRun(context, openId);
+        }
+    }
+
+    /** Which other camera ids (the physical lenses of the logical camera, and any id 0-63) can this app read, and do they offer extensions. */
+    private static void probeHidden(CameraManager cm, String[] listed) {
+        java.util.TreeSet<String> candidates = new java.util.TreeSet<>();
+        for (int i = 0; i < 64; i++) {
+            candidates.add(String.valueOf(i));
+        }
+        for (String id : listed) {
+            try {
+                candidates.addAll(cm.getCameraCharacteristics(id).getPhysicalCameraIds());
+            } catch (Throwable ignored) {
+                // not a logical camera
+            }
+        }
+        java.util.List<String> known = java.util.Arrays.asList(listed);
+        for (String id : candidates) {
+            try {
+                CameraCharacteristics cc = cm.getCameraCharacteristics(id);
+                float[] focal = cc.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS);
+                android.util.SizeF sensor = cc.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE);
+                android.graphics.Rect active = cc.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
+                Integer facing = cc.get(CameraCharacteristics.LENS_FACING);
+                String ext;
+                try {
+                    ext = String.valueOf(cm.getCameraExtensionCharacteristics(id).getSupportedExtensions());
+                } catch (Throwable e) {
+                    ext = "failed: " + e;
+                }
+                Log.i(TAG, "id " + id + (known.contains(id) ? " (listed)" : " (HIDDEN but readable)") + " facing=" + facing + " focal=" + java.util.Arrays.toString(focal)
+                        + " sensor=" + sensor + " active=" + active + " extensions=" + ext);
+            } catch (Throwable e) {
+                // unknown id: nothing to log for 0-63, but say so for the ids the logical camera names as physical
             }
         }
     }
