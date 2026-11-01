@@ -8,7 +8,7 @@ import android.view.Window;
 import android.widget.TextView;
 
 /**
- * Hides the start-up "Software notice" dialog of the port (title 软件说明: author, Coolapk update note, "free software, do not pay") without having to find its text in the code.
+ * Hides the start-up "Software notice" dialog of the port (title \u8f6f\u4ef6\u8bf4\u660e: author, Coolapk update note, "free software, do not pay") without having to find its text in the code.
  *
  * Patch 87 calls afterShow(dialog) right after every Dialog.show() of the app. When the shown window contains one of the notice's phrases it is made invisible at once and dismissed, so its
  * listeners still run and the camera flow goes on. Any other dialog is left alone. Tag EMNotice.
@@ -16,7 +16,7 @@ import android.widget.TextView;
 public final class NoticeGuard {
     private static final String TAG = "EMNotice";
     // software notice title, "do not pay", "update on Coolapk", the author's name
-    private static final String[] KEYS = {"软件说明", "切勿付费", "更新请到酷安", "我的天啊"};
+    private static final String[] KEYS = {"\u8f6f\u4ef6\u8bf4\u660e", "\u5207\u52ff\u4ed8\u8d39", "\u66f4\u65b0\u8bf7\u5230\u9177\u5b89", "\u6211\u7684\u5929\u554a"};
 
     private NoticeGuard() {}
 
