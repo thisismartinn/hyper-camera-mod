@@ -46,16 +46,35 @@ public final class Crop35 {
             int w = Math.round(source.getWidth() / factor);
             int h = Math.round(source.getHeight() / factor);
             Bitmap cropped = Bitmap.createBitmap(source, (source.getWidth() - w) / 2, (source.getHeight() - h) / 2, w, h);
+            int outW = w;
+            int outH = h;
+            // the crop of a 12 MP photo has 5.6 MP: bring it back to the size of the camera's photo (Lanczos) so the later steps and the file keep the usual resolution;
+            // persist.em.cropsize = native keeps the crop at its own size
+            if (!"native".equals(property("persist.em.cropsize"))) {
+                Bitmap scaled = Resample.lanczos(cropped, source.getWidth(), source.getHeight());
+                cropped.recycle();
+                cropped = scaled;
+                outW = scaled.getWidth();
+                outH = scaled.getHeight();
+            }
             ByteArrayOutputStream out = new ByteArrayOutputStream(jpeg.length);
             cropped.compress(Bitmap.CompressFormat.JPEG, 100, out);
-            byte[] bytes = withExif(jpeg, out.toByteArray(), w, h, effect == 2 ? "75" : "35", factor);
-            Log.i(TAG, "cropped " + source.getWidth() + "x" + source.getHeight() + " -> " + w + "x" + h + " (" + factor + "x) in " + (System.nanoTime() - start) / 1000000 + " ms");
+            byte[] bytes = withExif(jpeg, out.toByteArray(), outW, outH, effect == 2 ? "75" : "35", factor);
+            Log.i(TAG, "cropped " + source.getWidth() + "x" + source.getHeight() + " -> " + w + "x" + h + " (" + factor + "x), file " + outW + "x" + outH + " in " + (System.nanoTime() - start) / 1000000 + " ms");
             source.recycle();
             cropped.recycle();
             return bytes;
         } catch (Throwable e) {
             Log.w(TAG, "crop failed, photo kept as is", e);
             return jpeg;
+        }
+    }
+
+    private static String property(String name) {
+        try {
+            return (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class).invoke(null, name, "");
+        } catch (Throwable e) {
+            return "";
         }
     }
 
