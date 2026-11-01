@@ -18,7 +18,7 @@ import java.lang.reflect.Method;
  * process()): film input, scene white balance, the native style models (M9 branch), warm original filter, film denoise, B43 tone, Leica quality, dynamic range, watermark.
  *
  *   persist.em.m10rfull = 1   the full M9 chain (FullM9Engine: ONNX style graphs, texture recovery), the heaviest and slowest
- *   persist.em.native   = 0   turns the original native chain off (default on): M10R goes back to LegacyQuality
+ *   persist.em.native   = 1   the original native chain (default off: its style models run in a helper process that crashes on this phone, see EMFull in the log)
  *   persist.em.m10rbin  = 0   keeps the M9 filter parameters in the native chain (default: the M10R file, assets/legend18, as the M10R look needs)
  *
  * Both fall back to LegacyQuality when they throw or return nothing, so a photo is never lost.
@@ -29,9 +29,10 @@ public final class M10rFull {
 
     private M10rFull() {}
 
-    /** True for the M10R style (4) when one of the two alternative renderers is on. */
+    /** True for the M10R style (2 in the port, 4 accepted) when one of the two alternative renderers is on. */
     public static boolean enabled(int style) {
-        if (style != 4) {
+        // the carousel's M10R is style 2 in the port (MomentBridge.choice clamps every style above 2 except 8 to 2); 4 is accepted too
+        if (style != 2 && style != 4) {
             return false;
         }
         boolean use = full() || nativeChain();
@@ -44,7 +45,7 @@ public final class M10rFull {
     }
 
     private static boolean nativeChain() {
-        return !"0".equals(property("persist.em.native"));
+        return "1".equals(property("persist.em.native"));
     }
 
     public static byte[] render(Context context, byte[] jpeg, Object shot, int[] choice) throws Exception {

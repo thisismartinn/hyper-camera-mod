@@ -43,7 +43,7 @@ public final class LegendContainer {
         try {
             int style = style();
             boolean m3 = style == 1;
-            if (jpeg == null || jpeg.length < 4 || (!m3 && !(style == 4 && !"0".equals(property("persist.em.m10rexif"))))) {
+            if (jpeg == null || jpeg.length < 4 || (!m3 && !((style == 2 || style == 4) && !"0".equals(property("persist.em.m10rexif"))))) {
                 return jpeg;
             }
             long start = System.nanoTime();
