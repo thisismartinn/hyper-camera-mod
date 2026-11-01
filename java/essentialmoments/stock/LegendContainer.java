@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * The Gallery names the Leica style of a photo from an XMP item of the Xiaomi container ("Legend.MONOPAN" for M3) and offers its own processing when that item holds a base image.
  * This adds what the official M3 photo has: the XIAOMI_CUSTOMIZE segment, the container block in the XMP, and the base image appended at the end of the file (a JPEG of the
  * picture itself). Two checks are filled in the way the official file does it: the SHA-256 of the first 1000 bytes of the item, and the SHA-256 of 3,000,000 bytes from the start
- * of the main image data. M9 and M10R photos are left alone (M10R is labelled as M9 by the Legend mode value only; see LegendTag).
+ * of the main image data. M10R photos (labelled M9, see LegendTag) get the official M9 EXIF tags and the customize segment only; persist.em.m10rexif = 0 leaves them alone.
  */
 public final class LegendContainer {
     private static final String TAG = "EMBox";
@@ -41,7 +41,9 @@ public final class LegendContainer {
 
     public static byte[] finish(byte[] jpeg) {
         try {
-            if (jpeg == null || jpeg.length < 4 || style() != 1) {
+            int style = style();
+            boolean m3 = style == 1;
+            if (jpeg == null || jpeg.length < 4 || (!m3 && !(style == 4 && !"0".equals(property("persist.em.m10rexif"))))) {
                 return jpeg;
             }
             long start = System.nanoTime();
@@ -74,6 +76,16 @@ public final class LegendContainer {
                 } else {
                     Log.w(TAG, "EXIF block not edited, Leica frames may not recognise the photo");
                 }
+            }
+
+            if (!m3) {
+                // M10R (labelled M9, legendmode 1): the official M9 EXIF tags and XIAOMI_CUSTOMIZE segment, no container (the official M9 container holds the raw sensor data)
+                int at = indexAfterExif(segments);
+                segments.add(at, new Segment(0xE4, concat("XIAOMI_CUSTOMIZE\u0000\u0001\u0001".getBytes(StandardCharsets.ISO_8859_1),
+                        CUSTOMIZE.replace("1.2000000476837158", String.valueOf(zoom)).replace("\"88b0\":\"\\u0002\"", "\"88b0\":\"1\"").getBytes(StandardCharsets.UTF_8))));
+                byte[] result = concat(header(segments), rest);
+                Log.i(TAG, "M9 EXIF tags and customize segment added: " + jpeg.length + " -> " + result.length + " bytes in " + (System.nanoTime() - start) / 1000000 + " ms");
+                return result;
             }
 
             // the base image: a JPEG of the picture itself
@@ -193,6 +205,14 @@ public final class LegendContainer {
         System.arraycopy(a, 0, out, 0, a.length);
         System.arraycopy(b, 0, out, a.length, b.length);
         return out;
+    }
+
+    private static String property(String name) {
+        try {
+            return (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class).invoke(null, name, "");
+        } catch (Throwable e) {
+            return "";
+        }
     }
 
     private static int style() {
