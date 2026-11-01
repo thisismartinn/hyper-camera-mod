@@ -26,7 +26,7 @@ ms = re.search(r"\.method public static renderLegacy\(.*?\.end method", t, re.S)
 anchor = "    invoke-static/range {p3 .. p3}, Lcom/codex/lmport/DenoiseFlow;->begin([I)V\n"
 if not ms or ms.group(0).count(anchor) != 1:
     sys.exit("m10r_meter: expected exactly 1 DenoiseFlow.begin anchor in renderLegacy")
-body = ms.group(0).replace(anchor, "    invoke-static {p2}, Lessentialmoments/texture/Meter;->remember(Ljava/lang/Object;)V\n\n" + anchor)
+body = ms.group(0).replace(anchor, "    invoke-static/range {p2 .. p2}, Lessentialmoments/texture/Meter;->remember(Ljava/lang/Object;)V\n\n" + anchor)
 open(path, "w", encoding="utf-8", errors="surrogateescape").write(t[:ms.start()] + body + t[ms.end():])
 
 # 2. LegendaryPostProcessor.processM9
@@ -39,7 +39,7 @@ LUX = re.compile(r'    const/16 (?P<r>v\d+), 0xc8\n(?P<mid>(?:[ \t]*\n|    \.lin
 CCT = re.compile(r'    const/16 (?P<r>v\d+), 0x157c\n(?P<mid>(?:[ \t]*\n|    \.line \d+\n)*    \.local (?P=r), "cct":I\n)')
 if not ms or len(LUX.findall(ms.group(0))) != 1 or len(CCT.findall(ms.group(0))) != 1:
     sys.exit("m10r_meter: expected exactly 1 lux and 1 cct constant in processM9 (found %s)" % (str((len(LUX.findall(ms.group(0))), len(CCT.findall(ms.group(0)))) if ms else None),))
-body = LUX.sub(lambda m: "    invoke-static {p1}, Lessentialmoments/texture/Meter;->lux([B)I\n\n    move-result " + m.group("r") + "\n" + m.group("mid"), ms.group(0))
-body = CCT.sub(lambda m: "    invoke-static {p1}, Lessentialmoments/texture/Meter;->cct([B)I\n\n    move-result " + m.group("r") + "\n" + m.group("mid"), body)
+body = LUX.sub(lambda m: "    invoke-static/range {p1 .. p1}, Lessentialmoments/texture/Meter;->lux([B)I\n\n    move-result " + m.group("r") + "\n" + m.group("mid"), ms.group(0))
+body = CCT.sub(lambda m: "    invoke-static/range {p1 .. p1}, Lessentialmoments/texture/Meter;->cct([B)I\n\n    move-result " + m.group("r") + "\n" + m.group("mid"), body)
 open(path, "w", encoding="utf-8", errors="surrogateescape").write(t[:ms.start()] + body + t[ms.end():])
 print("m10r_meter: Meter.lux/cct feed processM9, Meter.remember added to renderLegacy")
