@@ -92,6 +92,15 @@ public final class LensZoom {
                 test(builder);
                 return;
             }
+            if (ExtType.type() == 0 && LensChip.effect() == 2 && !"1".equals(text("persist.em.bokeh75", "0"))) {
+                float tele = read("persist.em.zoom75", 3.4f);
+                builder.set(CaptureRequest.CONTROL_ZOOM_RATIO, tele);
+                if (tele != lastFactor) {
+                    lastFactor = tele;
+                    Log.i(TAG, "75mm lens effect: tele zoom ratio " + tele + " in the AUTOMATIC session");
+                }
+                return;
+            }
             if (ExtType.type() != 2) {
                 return;
             }

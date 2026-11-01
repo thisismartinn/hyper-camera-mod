@@ -203,7 +203,7 @@ public final class LensChip {
                             return;
                         }
                         chip.bringToFront();
-                        blur.setVisibility(effect(activity) == 0 ? View.GONE : View.VISIBLE);
+                        blur.setVisibility(effect(activity) != 1 ? View.GONE : View.VISIBLE);
                         blur.bringToFront();
                         if (mode != lastMode) {
                             lastMode = mode;
