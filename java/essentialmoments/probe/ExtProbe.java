@@ -25,6 +25,7 @@ public final class ExtProbe {
             return;
         }
         started = true;
+        essentialmoments.stock.NoticeWatch.start(context);
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
