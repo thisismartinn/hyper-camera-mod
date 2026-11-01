@@ -72,6 +72,11 @@ public final class ExtProbe {
                 }
             }
         }
+        String rawId = ExtTest.text("persist.em.proberaw", "");
+        if (!rawId.isEmpty()) {
+            Thread.sleep(2000);
+            RawTest.run(context, rawId);
+        }
         String openId = ExtTest.text("persist.em.probeopen", "");
         if (!openId.isEmpty()) {
             Thread.sleep(6000);
