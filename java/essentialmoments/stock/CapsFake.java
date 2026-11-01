@@ -100,6 +100,11 @@ public final class CapsFake {
             if (cache.get(caps) == null) {
                 cache.set(caps, build());
             }
+            // CvLens version (l9.h.t() caches it in J2): the stock lens list is built by the Legend branch only when it is 4; the parser derives 4 from the real record, which is missing here
+            Field version = caps.getClass().getField("J2");
+            if (version.get(caps) == null) {
+                version.set(caps, Byte.valueOf((byte) 4));
+            }
             Field legend = caps.getClass().getField("m7");
             if (!Boolean.TRUE.equals(legend.get(caps))) {
                 legend.set(caps, Boolean.TRUE);

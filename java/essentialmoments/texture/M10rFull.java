@@ -34,7 +34,9 @@ public final class M10rFull {
         if (style != 4) {
             return false;
         }
-        return full() || nativeChain();
+        boolean use = full() || nativeChain();
+        Log.i(TAG, "M10R render: full=" + full() + " native=" + nativeChain() + " -> " + (use ? (full() ? "full M9 chain" : "original native chain") : "M10R style models"));
+        return use;
     }
 
     private static boolean full() {
