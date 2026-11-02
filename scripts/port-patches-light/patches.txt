@@ -24,5 +24,6 @@
 93_lens_chip_light.py
 86_remember_session.py
 79_ext_result_log.py
+98_panel_type_light.py
 72_stock_lens_effects.py
 89_fake_caps.py
