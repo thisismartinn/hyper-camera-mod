@@ -32,7 +32,7 @@ public final class CapsFake {
 
     /** True when the built-in capability data is in use (the stock Lens effects UI replaces the chip and the slider). */
     public static boolean active() {
-        return active && !"0".equals(property("persist.em.caps", "1"));
+        return active && !"0".equals(caps());
     }
 
     private static android.content.SharedPreferences prefs() {
@@ -48,7 +48,7 @@ public final class CapsFake {
         if (allowed == null) {
             allowed = Boolean.TRUE;
             android.content.SharedPreferences p = prefs();
-            if (p != null && !"force".equals(property("persist.em.caps", "1"))) {
+            if (p != null && !"force".equals(caps())) {
                 if (p.getBoolean("blocked", false)) {
                     allowed = Boolean.FALSE;
                     Log.w(TAG, "built-in capabilities blocked: two starts in a row did not reach a preview (persist.em.caps=force tries again)");
@@ -82,9 +82,9 @@ public final class CapsFake {
         try {
             if (!entered) {
                 entered = true;
-                Log.i(TAG, "install called, persist.em.caps=" + property("persist.em.caps", "1"));
+                Log.i(TAG, "install called, persist.em.caps=" + caps());
             }
-            if (caps == null || "0".equals(property("persist.em.caps", "1")) || !allowed()) {
+            if (caps == null || "0".equals(caps()) || !allowed()) {
                 return;
             }
             CameraCharacteristics characteristics = (CameraCharacteristics) caps.getClass().getField("d").get(caps);
@@ -166,6 +166,20 @@ public final class CapsFake {
             the.setAccessible(true);
             Method allocate = unsafe.getMethod("allocateInstance", Class.class);
             return allocate.invoke(the.get(null), c);
+        }
+    }
+
+    /** persist.em.caps: "0" off, "1" on, "force" ignores the crash-loop block. Unset: on in the compat port (which has com.codex.lmport.MomentBridge), off in the lighter port. */
+    private static String caps() {
+        String v = property("persist.em.caps", "");
+        if (v != null && !v.isEmpty()) {
+            return v;
+        }
+        try {
+            Class.forName("com.codex.lmport.MomentBridge");
+            return "1";
+        } catch (Throwable e) {
+            return "0";
         }
     }
 

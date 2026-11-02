@@ -4,3 +4,11 @@
 83_trim_filter_luts.py
 84_trim_locales.py
 91_m10r_bin.py
+# Lens effects. Default: the small lens chip (tap: Off / 35mm / 75mm) with the BOKEH extension for 35mm. persist.em.caps=1 switches to the stock lens UI with built-in capabilities.
+66_bokeh_extension.py
+92_lens_zoom_light.py
+93_lens_chip_light.py
+86_remember_session.py
+79_ext_result_log.py
+72_stock_lens_effects.py
+89_fake_caps.py
