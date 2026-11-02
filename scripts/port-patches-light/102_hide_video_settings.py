@@ -2,7 +2,8 @@
 """Light-base patch 102: hide the "Video" tab of the camera's Settings screen.
 
 CameraPreferenceActivity builds the settings tab list (Photo, Video, General, Experimental features) as ArrayList entries of Lg0/b;(titleResId, fragmentClass).
-This removes the entry whose fragment is CameraCamcorderPreferenceFragment, so the Video settings page is not offered.
+This removes the entry whose fragment is CameraCamcorderPreferenceFragment, so the Video settings page is not offered. The settings search index (CameraSettingsSearchProvider.query) also lists
+a "Video" result that opens that page; its availability test result is forced to false, so the search does not offer it either.
 
 Usage: 102_hide_video_settings.py <decoded-dir>   Fails unless the entry occurs exactly once.
 """
@@ -28,3 +29,18 @@ if len(hits) != 1:
 h = hits[0]
 open(path, "w", encoding="utf-8", errors="surrogateescape").write(t[:h.start()] + t[h.end():])
 print("hide_video_settings: Video tab removed from " + rel)
+
+# the search index entry for the Video page
+rel2 = "com/android/camera/settings/CameraSettingsSearchProvider.smali"
+path2 = next((os.path.join(root, d, rel2) for d in sorted(os.listdir(root)) if d.startswith("smali") and os.path.exists(os.path.join(root, d, rel2))), None)
+if not path2:
+    sys.exit("hide_video_settings: %s not found" % rel2)
+s = open(path2, encoding="utf-8", errors="surrogateescape").read()
+pat2 = re.compile(r"(    invoke-static \{\}, Lcom/android/camera/data/data/y;->L0\(\)Z\n\n    move-result v1\n\n)"
+                  r"(    const-string/jumbo v3, \"target_tag:com\.android\.camera\.fragment\.settings\.CameraCamcorderPreferenceFragment\"\n)")
+h2 = list(pat2.finditer(s))
+if len(h2) != 1:
+    sys.exit("hide_video_settings: expected exactly 1 Video search entry, found %d" % len(h2))
+m = h2[0]
+open(path2, "w", encoding="utf-8", errors="surrogateescape").write(s[:m.end(1)] + "    const/4 v1, 0x0\n\n" + s[m.start(2):])
+print("hide_video_settings: Video search entry disabled in " + rel2)
