@@ -1,10 +1,17 @@
 # Lean patch set for the lighter port (com.kobbin.leica). Order matters. Names are looked up in this folder, then in ../port-patches/.
 30_remove_pro.py
+# Style list: the stock carousel with M3 and M10R, and what follows the selection (live look, Gallery tag, container, port mode flag)
+60_stock_carousel.py
+61_legend_styles.py
+95_style_sync_light.py
+67_look_stage.py
+94_legend_tag_light.py
+91_m10r_bin.py
+96_legend_container_light.py
 70_translations.py
 83_trim_filter_luts.py
 84_trim_locales.py
-91_m10r_bin.py
-# Lens effects. Default: the small lens chip (tap: Off / 35mm / 75mm) with the BOKEH extension for 35mm. persist.em.caps=1 switches to the stock lens UI with built-in capabilities.
+# Lens effects. Default: the small lens chip (tap: Off / 35mm / 75mm) with the BOKEH extension for 35mm; the stock aperture ruler sets the blur. persist.em.caps=1 switches to the stock lens UI with built-in capabilities.
 66_bokeh_extension.py
 92_lens_zoom_light.py
 93_lens_chip_light.py

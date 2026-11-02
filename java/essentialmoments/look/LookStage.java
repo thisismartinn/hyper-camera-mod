@@ -201,7 +201,11 @@ public final class LookStage implements SurfaceTexture.OnFrameAvailableListener 
         texture.setOnFrameAvailableListener(this, handler);
         input = new Surface(texture);
         try {
-            styleField = Class.forName("com.codex.lmport.PreviewTone").getDeclaredField("selected");
+            try {
+                styleField = Class.forName("com.codex.lmport.PreviewTone").getDeclaredField("selected");
+            } catch (Throwable lighterPort) {
+                styleField = essentialmoments.stock.PreviewStyle.class.getDeclaredField("selected");
+            }
             styleField.setAccessible(true);
         } catch (Throwable e) {
             Log.w(TAG, "style selection unavailable, picture passes through", e);

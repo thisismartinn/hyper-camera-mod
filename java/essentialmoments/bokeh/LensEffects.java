@@ -89,7 +89,7 @@ public final class LensEffects {
     /** Blur strength (1-100) from the stock aperture ruler (component v2.L, a value such as "2.8"), or -1 when it cannot be read. */
     public static int stockStrength() {
         try {
-            if (!essentialmoments.stock.CapsFake.active()) {
+            if (!essentialmoments.stock.CapsFake.active() && !essentialmoments.stock.CapsFake.lighterPort()) {
                 return -1;
             }
             Object value = component("v2.L");

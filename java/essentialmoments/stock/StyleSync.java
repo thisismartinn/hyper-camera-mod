@@ -30,15 +30,28 @@ public final class StyleSync {
                 Log.w(TAG, "style not synced at start: value=" + value);
                 return;
             }
-            SharedPreferences prefs = ((Context) app).getSharedPreferences("lmoment_v101", Context.MODE_PRIVATE);
-            int before = prefs.getInt("style", -1);
-            if (before != style) {
-                prefs.edit().putInt("style", style).commit();
-            }
-            Class.forName("com.codex.lmport.PreviewTone").getMethod("select", int.class).invoke(null, style);
-            Log.i(TAG, "start: carousel shows " + value + " -> style " + style + " (was " + before + ")");
+            publish((Context) app, style);
+            Log.i(TAG, "start: carousel shows " + value + " -> style " + style);
         } catch (Throwable e) {
             Log.w(TAG, "style sync at start failed", e);
+        }
+    }
+
+    /**
+     * Stores the style (1 M3, 4 M10R) where the rest of the build reads it: the preferences "lmoment_v101" (Gallery container, legendmode tag), PreviewStyle (live look), the compat
+     * port's PreviewTone when it exists, and in the lighter port the port's own mode flag (LegendaryPostProcessor.setMode: M3, or M9 for the M10R look).
+     */
+    static void publish(Context context, int style) {
+        context.getSharedPreferences("lmoment_v101", Context.MODE_PRIVATE).edit().putInt("style", style).commit();
+        PreviewStyle.selected = style;
+        try {
+            Class.forName("com.codex.lmport.PreviewTone").getMethod("select", int.class).invoke(null, style);
+        } catch (Throwable compatOnly) {
+            try {
+                Class.forName("com.codex.leicaapp.LegendaryPostProcessor").getMethod("setMode", String.class).invoke(null, style == 1 ? "M3" : "M9");
+            } catch (Throwable e) {
+                Log.w(TAG, "port mode not set", e);
+            }
         }
     }
 
@@ -51,9 +64,7 @@ public final class StyleSync {
                 Log.w(TAG, "style not synced: value=" + value + " context=" + context);
                 return;
             }
-            SharedPreferences prefs = context.getSharedPreferences("lmoment_v101", Context.MODE_PRIVATE);
-            prefs.edit().putInt("style", style).commit();
-            Class.forName("com.codex.lmport.PreviewTone").getMethod("select", int.class).invoke(null, style);
+            publish(context, style);
             Log.i(TAG, "style " + value + " -> " + style);
         } catch (Throwable e) {
             Log.w(TAG, "style sync failed", e);

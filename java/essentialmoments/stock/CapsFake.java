@@ -170,6 +170,16 @@ public final class CapsFake {
     }
 
     /** persist.em.caps: "0" off, "1" on, "force" ignores the crash-loop block. Unset: on in the compat port (which has com.codex.lmport.MomentBridge), off in the lighter port. */
+    /** True in the lighter port (no com.codex.lmport.MomentBridge): the stock aperture ruler drives the blur strength even without the built-in capability data. */
+    public static boolean lighterPort() {
+        try {
+            Class.forName("com.codex.lmport.MomentBridge");
+            return false;
+        } catch (Throwable e) {
+            return true;
+        }
+    }
+
     private static String caps() {
         String v = property("persist.em.caps", "");
         if (v != null && !v.isEmpty()) {
