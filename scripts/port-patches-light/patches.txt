@@ -11,7 +11,9 @@
 70_translations.py
 83_trim_filter_luts.py
 84_trim_locales.py
+# The Legend session is made by the port's own session code (extension session), without it none of the lens effect / look hooks run. persist.em.session=stock turns it off.
 # Lens effects. Default: the small lens chip (tap: Off / 35mm / 75mm) with the BOKEH extension for 35mm; the stock aperture ruler sets the blur. persist.em.caps=1 switches to the stock lens UI with built-in capabilities.
+97_session_light.py
 66_bokeh_extension.py
 92_lens_zoom_light.py
 93_lens_chip_light.py
