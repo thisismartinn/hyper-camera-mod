@@ -20,6 +20,15 @@ public final class ExtProbe {
 
     private ExtProbe() {}
 
+    /** Lean build: starts the probe thread only when a probe property is set (persist.em.probebokeh / probedsp / dspenv / proberaw / probeopen), so a normal start does nothing. */
+    public static void runLight(Context context) {
+        if (ExtTest.text("persist.em.probebokeh", "").isEmpty() && ExtTest.text("persist.em.probedsp", "").isEmpty() && ExtTest.text("persist.em.dspenv", "").isEmpty()
+                && ExtTest.text("persist.em.proberaw", "").isEmpty() && ExtTest.text("persist.em.probeopen", "").isEmpty()) {
+            return;
+        }
+        run(context);
+    }
+
     public static synchronized void run(final Context context) {
         if (started) {
             return;
@@ -71,6 +80,9 @@ public final class ExtProbe {
                     Log.w(TAG, "camera " + id + " ext " + name + " keys failed: " + e);
                 }
             }
+        }
+        if (!ExtTest.text("persist.em.probebokeh", "").isEmpty()) {
+            BokehProbe.run(context);
         }
         if (!ExtTest.text("persist.em.probedsp", "").isEmpty() || !ExtTest.text("persist.em.dspenv", "").isEmpty()) {
             DspProbe.run(context);
