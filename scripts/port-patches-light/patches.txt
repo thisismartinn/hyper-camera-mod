@@ -1,5 +1,7 @@
 # Lean patch set for the lighter port (com.kobbin.leica). Order matters. Names are looked up in this folder, then in ../port-patches/.
 30_remove_pro.py
+# Zoom strip of the 17 Ultra's Legend mode (0.6, 1, 2, 3.4, 4.3, 8.6; the light port offers the generic 0.7, 1, 2, 5, 10)
+21_zoom_default.py
 # Style list: the stock carousel with M3 and M10R, and what follows the selection (live look, Gallery tag, container, port mode flag)
 60_stock_carousel.py
 61_legend_styles.py
