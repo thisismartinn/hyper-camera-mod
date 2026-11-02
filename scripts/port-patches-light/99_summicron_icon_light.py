@@ -2,7 +2,7 @@
 """Light-base patch 99: the Summicron (35mm) item of the stock lens list gets its own "SUM CRON" icon.
 
 The stock item builder (`wd.i5.d(int, String[])`, the one with the "cvLensList" parameter) gives the "7" (Summicron) and "3" (Summilux) items the same icon, the "SUM LUX" vector
-`ic_cv_lens_cat_eyes_lc`, so both read Summilux. This adds a vector drawable `ic_summicron_text_lc` (two paths on one canvas: the translucent-black outline rim, then the white LG1050 letters; traced from the official glyph sheet, 240 units = 36 dp like the stock vector) with an explicit resource id and
+`ic_cv_lens_cat_eyes_lc`, so both read Summilux. This adds a vector drawable `ic_summicron_text_lc` (two paths on one canvas: the translucent-black outline rim, then the white LG1050 letters; traced from the official glyph sheet and emboldened to the stock SUM LUX metrics; 240 units = 36 dp like the stock vector) with an explicit resource id and
 uses it for the "7" item only.
 
 Usage: 99_summicron_icon_light.py <decoded-dir>   Fails unless every anchor matches exactly once.
