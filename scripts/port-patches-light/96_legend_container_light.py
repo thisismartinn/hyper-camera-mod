@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Light-base patch 96: Xiaomi Legend container for M3 photos and the M9 EXIF tags for M10R photos (java: essentialmoments.stock.LegendContainer).
+"""Light-base patch 96: framing of the 35mm lens effect, Xiaomi Legend container for M3 photos and the M9 EXIF tags for M10R photos (java: essentialmoments.bokeh.Crop35, essentialmoments.stock.LegendContainer).
+
+The new `process` first passes the camera JPEG to `Crop35.apply` (centered crop for the 35mm effect in a BOKEH session, scaled back to the full photo size; unchanged otherwise).
 
 `LegendaryPostProcessor.process(byte[], Object)` returns the finished JPEG. It is renamed to `processStyled` and a new `process` calls it and passes the result to
 `LegendContainer.finish`, so the container is written after every re-encoding step of the port. M3 gets the container (the Gallery names the style and offers its processing from it),
@@ -20,6 +22,7 @@ if t.count(head) != 1:
     sys.exit("legend_container_light: expected exactly 1 process(), found %d" % t.count(head))
 t = t.replace(head, ".method public static processStyled([BLjava/lang/Object;)[B\n")
 t = t.rstrip("\n") + ("\n\n.method public static process([BLjava/lang/Object;)[B\n    .locals 1\n\n"
+                      "    invoke-static {p0}, Lessentialmoments/bokeh/Crop35;->apply([B)[B\n\n    move-result-object p0\n\n"
                       "    invoke-static {p0, p1}, Lcom/codex/leicaapp/LegendaryPostProcessor;->processStyled([BLjava/lang/Object;)[B\n\n    move-result-object v0\n\n"
                       "    invoke-static {v0}, Lessentialmoments/stock/LegendContainer;->finish([B)[B\n\n    move-result-object v0\n\n    return-object v0\n.end method\n")
 open(path, "w", encoding="utf-8", errors="surrogateescape").write(t)
