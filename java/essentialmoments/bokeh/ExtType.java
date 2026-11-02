@@ -113,8 +113,8 @@ public final class ExtType {
             }
             List<Integer> supported = characteristics.getSupportedExtensions();
             Log.i(TAG, "persist.em.bokeh=" + flag + " supported extensions=" + supported);
-            if (wanted() && LensChip.effect() == 2 && supported.contains(AUTOMATIC) && !"1".equals(property("persist.em.bokeh75"))) {
-                Log.i(TAG, "75mm lens effect: AUTOMATIC session at the tele zoom (real tele lens, no system blur); persist.em.bokeh75=1 brings back BOKEH");
+            if (wanted() && LensChip.effect() == 2 && supported.contains(AUTOMATIC)) {
+                Log.i(TAG, "75mm lens effect: AUTOMATIC session at the tele zoom (real tele lens, no system blur)");
                 return AUTOMATIC;
             }
             String forced = property("persist.em.exttype");
