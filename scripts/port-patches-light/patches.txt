@@ -2,7 +2,6 @@
 30_remove_pro.py
 # Probes (only run when a persist.em.probe* property is set): persist.em.probebokeh, probedsp, proberaw
 100_probe_light.py
-101_haltest_light.py
 # Zoom strip of the 17 Ultra's Legend mode (0.6, 1, 2, 3.4, 4.3, 8.6; the light port offers the generic 0.7, 1, 2, 5, 10)
 21_zoom_default.py
 # Style list: the stock carousel with M3 and M10R, and what follows the selection (live look, Gallery tag, container, port mode flag)
