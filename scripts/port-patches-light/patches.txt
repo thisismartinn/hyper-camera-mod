@@ -1,4 +1,5 @@
 # Lean patch set for the lighter port (com.kobbin.leica). Order matters. Names are looked up in this folder, then in ../port-patches/.
+30_remove_pro.py
 70_translations.py
 83_trim_filter_luts.py
 84_trim_locales.py
