@@ -58,6 +58,68 @@ public final class M10rBin {
         }
     }
 
+    // ---- the numbers of the M9 warm original filter for the M10R look (applyWarmOriginalFilter: lux, cct, ..., denoise, density, warmth) ----
+    // M10R is a CMOS look with automatic white balance: the scene colour temperature is not fed to the M9 warm filter (persist.em.m10r.cct, default 5500 as in the original M10R recipe;
+    // "auto" keeps the measured one), and the filter is a little softer (persist.em.m10r.soft added to the denoise strength, default 0.15). persist.em.m10r.warmth and
+    // persist.em.m10r.density replace the M9 constants (0.3 / -0.95); persist.em.m10r.lux replaces the measured lux. persist.em.m10r=0 leaves every number as the port has it.
+
+    private static boolean active() {
+        return !"0".equals(ExtTest.text("persist.em.m10r", "1").trim());
+    }
+
+    private static float number(String name, float fallback) {
+        try {
+            String v = ExtTest.text(name, "").trim();
+            return v.isEmpty() ? fallback : Float.parseFloat(v);
+        } catch (Throwable e) {
+            return fallback;
+        }
+    }
+
+    public static float lux(float measured) {
+        lux = measured;
+        return active() ? number("persist.em.m10r.lux", measured) : measured;
+    }
+
+    public static float cct(float measured) {
+        cct = measured;
+        cctUsed = measured;
+        if (!active()) {
+            return measured;
+        }
+        String v = ExtTest.text("persist.em.m10r.cct", "5500").trim();
+        if (!"auto".equals(v)) {
+            cctUsed = number("persist.em.m10r.cct", 5500f);
+        }
+        return cctUsed;
+    }
+
+    public static float denoise(float strength) {
+        denoise = strength;
+        if (!active()) {
+            return strength;
+        }
+        float out = Math.max(0f, Math.min(1f, strength + number("persist.em.m10r.soft", 0.15f)));
+        return out;
+    }
+
+    public static float density(float value) {
+        density = value;
+        return active() ? number("persist.em.m10r.density", value) : value;
+    }
+
+    public static float warmth(float value) {
+        if (active()) {
+            float out = number("persist.em.m10r.warmth", value);
+            Log.i(TAG, "M10R filter numbers: lux " + lux + " -> " + number("persist.em.m10r.lux", lux) + ", cct " + cct + " -> " + cctUsed
+                    + ", denoise " + denoise + " + soft, density " + density + ", warmth " + value + " -> " + out);
+            return out;
+        }
+        return value;
+    }
+
+    private static float lux, cct, cctUsed, denoise, density;
+
     private static Context context() throws Exception {
         Class<?> thread = Class.forName("android.app.ActivityThread");
         Method current = thread.getMethod("currentApplication");

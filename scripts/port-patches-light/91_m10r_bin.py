@@ -29,5 +29,16 @@ h = hits[0]
 add = ("\n    invoke-static/range {v22 .. v22}, Lessentialmoments/light/M10rBin;->path(Ljava/lang/String;)Ljava/lang/String;\n\n"
        "    move-result-object v22\n")
 new = body[:h.end("load")] + add + body[h.end("load"):]
+
+# the numbers of the filter call: v23 lux, v24 cct, v25 1.0, v26 time, v27 denoise, v28 density (-0.95), v29 warmth (0.3)
+call = re.compile(r"(?P<l> *)invoke-static/range \{v21 \.\. v29\}, Lcom/codex/leicaapp/LegendaryPostProcessor;->applyWarmOriginalFilter\(Landroid/graphics/Bitmap;Ljava/lang/String;FFFFFFF\)Z\n")
+calls = list(call.finditer(new))
+if len(calls) != 1:
+    sys.exit("m10r_bin: expected exactly 1 applyWarmOriginalFilter call in process(), found %d" % len(calls))
+c = calls[0]
+hook = ""
+for reg, name in (("v23", "lux"), ("v24", "cct"), ("v27", "denoise"), ("v28", "density"), ("v29", "warmth")):
+    hook += ("    invoke-static/range {%s .. %s}, Lessentialmoments/light/M10rBin;->%s(F)F\n\n    move-result %s\n\n" % (reg, reg, name, reg))
+new = new[:c.start()] + hook + new[c.start():]
 open(path, "w", encoding="utf-8", errors="surrogateescape").write(t[:m.start()] + new + t[m.end():])
-print("m10r_bin: M9 style filter parameters go through M10rBin.path in " + rel)
+print("m10r_bin: M9 style filter parameters go through M10rBin.path, its numbers through M10rBin.lux/cct/denoise/density/warmth in " + rel)

@@ -34,6 +34,8 @@ public final class LensChip {
     private static int lastStrength = -1;
     private static long lastRelaunch;
 
+    private static String lastDumpRequest = "";
+
     private LensChip() {}
 
     /** 0 off, 1 35mm, 2 75mm. */
@@ -204,6 +206,12 @@ public final class LensChip {
                         chip.setText(label(effect(activity)));
                         boolean stockUi = essentialmoments.stock.CapsFake.active();
                         StockLensLog.log();
+                        // diagnostic: setprop persist.em.viewdump <anything new> lists every visible view with an id (tag EMView), to see which views the open lens panel has
+                        String dumpRequest = essentialmoments.probe.ExtTest.text("persist.em.viewdump", "");
+                        if (!dumpRequest.isEmpty() && !dumpRequest.equals(lastDumpRequest)) {
+                            lastDumpRequest = dumpRequest;
+                            ViewDump.dump(activity, "requested " + dumpRequest);
+                        }
                         if ((ExtType.openedWith(wanted, startCount) || ExtType.effectChanged(effect(activity), startCount)) && System.currentTimeMillis() - lastRelaunch > 5000) {
                             lastRelaunch = System.currentTimeMillis();
                             Log.i(TAG, "lens effect changed to " + wanted + ", relaunching the camera");
