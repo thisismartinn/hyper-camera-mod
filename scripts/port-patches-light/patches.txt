@@ -30,3 +30,5 @@
 99_summicron_icon_light.py
 72_stock_lens_effects.py
 89_fake_caps.py
+# Settings screen: no Video tab
+102_hide_video_settings.py
