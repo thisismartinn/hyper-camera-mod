@@ -128,7 +128,7 @@ public final class M10rBin {
 
     // ---- automatic white balance for the M10R look ----
     // The M10R filter file adds a yellow cast on top of the camera's own white balance (red/blue of a test scene: camera 1.085, M9 file 1.134, M10R file 1.199). before() measures the
-    // balance of the picture that goes into the style stage, after() puts a share of it back (persist.em.m10r.awb, 0 = off, default 0.7, 1 = the camera's balance exactly), so the
+    // balance of the picture that goes into the style stage, after() puts a share of it back (persist.em.m10r.awb, 0 = off, default 0.8, 1 = the camera's balance exactly), so the
     // look keeps its tone and contrast but whites stay as the camera's automatic white balance made them.
 
     private static float[] inBalance;
@@ -156,7 +156,7 @@ public final class M10rBin {
     public static void before(Bitmap b) {
         inBalance = null;
         try {
-            if (active() && number("persist.em.m10r.awb", 0.7f) > 0f && b != null) {
+            if (active() && number("persist.em.m10r.awb", 0.8f) > 0f && b != null) {
                 inBalance = balance(b);
             }
         } catch (Throwable e) {
@@ -168,7 +168,7 @@ public final class M10rBin {
         float[] in = inBalance;
         inBalance = null;
         try {
-            float k = number("persist.em.m10r.awb", 0.7f);
+            float k = number("persist.em.m10r.awb", 0.8f);
             if (!active() || k <= 0f || in == null || b == null || !b.isMutable()) {
                 return;
             }
