@@ -10,6 +10,9 @@
 94_legend_tag_light.py
 91_m10r_bin.py
 96_legend_container_light.py
+# First-use guide popups (Original style, Upgraded filters, Legend / Essential Moment intro, ...)
+77_no_feature_guides.py
+78_no_guide_dialogs.py
 70_translations.py
 83_trim_filter_luts.py
 84_trim_locales.py
