@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuild the port APK under another package id, then apply scripts/port-patches (java added as smali, probes, later the stripping).
-# Usage: build-port.sh <port.apk> <out.apk>
+# Usage: build-port.sh <port.apk> <out.apk>   Env: PORT_PACKAGE (the port's own package id), PATCH_SET (e.g. light = scripts/port-patches-light/patches.txt; empty = all of port-patches/).
 # Needs: java, javac, python3, tools/{apktool,uber-apk-signer,r8}.jar and tools/android.jar (fetch-tools.sh).
 # Signing: uses $SIGNING_KEYSTORE_B64 (+ $KEYSTORE_PASS, $KEY_ALIAS) when set, else an ephemeral key.
 set -euo pipefail
@@ -16,7 +16,18 @@ java -jar "$tools/apktool.jar" d -f -o "$work/app" "$port"
 TOOLS_DIR="$tools" "$here/java_to_smali.sh" "$work/java_smali"
 python3 -I "$here/rename_port.py" "$work/app" "$old" "$pkg" "$label"
 python3 -I "$here/port-patches/00_add_java.py" "$work/app" "$work/java_smali"
-for p in "$here"/port-patches/[1-9]*.py; do [ -e "$p" ] && python3 -I "$p" "$work/app"; done
+if [ -n "${PATCH_SET:-}" ]; then
+  # A named patch set (scripts/port-patches-<name>/patches.txt): one script name per line, looked up in that folder first, then in port-patches/.
+  dir="$here/port-patches-$PATCH_SET"
+  while read -r name; do
+    case "$name" in ''|'#'*) continue;; esac
+    if [ -e "$dir/$name" ]; then f="$dir/$name"; else f="$here/port-patches/$name"; fi
+    [ -e "$f" ] || { echo "build-port: patch $name not found" >&2; exit 1; }
+    python3 -I "$f" "$work/app"
+  done < "$dir/patches.txt"
+else
+  for p in "$here"/port-patches/[1-9]*.py; do [ -e "$p" ] && python3 -I "$p" "$work/app"; done
+fi
 java -jar "$tools/apktool.jar" b -o "$work/unsigned.apk" "$work/app"
 
 ks="$work/key.jks"; pass="${KEYSTORE_PASS:-android}"; alias="${KEY_ALIAS:-key}"

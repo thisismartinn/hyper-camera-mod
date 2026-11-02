@@ -8,6 +8,13 @@ on:
       port_apk_url:
         description: Port APK (direct URL or Google Drive share link)
         required: true
+      base:
+        description: Which port the APK is. light = the lighter port (com.kobbin.leica, lean patch set); compat = Camera_Leica_Mod (com.kobbin.leica.compatccc, all patches)
+        type: choice
+        options:
+          - light
+          - compat
+        default: light
       package_id:
         description: Package id of the built app
         required: true
@@ -53,6 +60,8 @@ jobs:
         env:
           JAVA_OPTS: -Xmx5g
           PACKAGE_ID: ${{ inputs.package_id }}
+          PORT_PACKAGE: ${{ inputs.base == 'light' && 'com.kobbin.leica' || 'com.kobbin.leica.compatccc' }}
+          PATCH_SET: ${{ inputs.base == 'light' && 'light' || '' }}
           SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
