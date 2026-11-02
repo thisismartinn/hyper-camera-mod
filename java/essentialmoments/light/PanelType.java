@@ -6,7 +6,7 @@ import essentialmoments.probe.ExtTest;
 
 /**
  * Lens panel of the stock camera: v2.M.n() returns a type (2, 4, 0xa, 0xc, 0x12, 0x14, 0x20, 0x40) that decides which parts the f-number panel builds (aperture ruler, lens list, ...).
- * In Legend mode (0x100) the type is 0x12 while the built-in lens data is on (default), persist.em.panel = <type> (decimal or 0x..) replaces it, so the types can be tried without a new build (force-stop and reopen the camera after setting it).
+ * In Legend mode (0x100) the type is 0x14 while the built-in lens data is on (default), persist.em.panel = <type> (decimal or 0x..) replaces it, so the types can be tried without a new build (force-stop and reopen the camera after setting it).
  * The stock value is logged under EMPanel.
  */
 public final class PanelType {
@@ -25,7 +25,7 @@ public final class PanelType {
                 if (!v.isEmpty()) {
                     used = v.startsWith("0x") ? Integer.parseInt(v.substring(2), 16) : Integer.parseInt(v);
                 } else if (essentialmoments.stock.CapsFake.active()) {
-                    used = 0x12;   // the type that builds the lens list (Summicron / Summilux) with the aperture ruler; tested on the 17 Ultra
+                    used = 0x14;   // the type that builds the lens list (Summicron / Summilux) with the aperture ruler; 20 (0x14) tested best on the 17 Ultra
                 }
             }
             if (stock != lastStock || used != lastUsed) {

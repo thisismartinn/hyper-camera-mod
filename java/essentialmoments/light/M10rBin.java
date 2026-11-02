@@ -4,6 +4,14 @@ import android.app.Application;
 import android.content.Context;
 import android.util.Log;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -116,6 +124,76 @@ public final class M10rBin {
             return out;
         }
         return value;
+    }
+
+    // ---- automatic white balance for the M10R look ----
+    // The M10R filter file adds a yellow cast on top of the camera's own white balance (red/blue of a test scene: camera 1.085, M9 file 1.134, M10R file 1.199). before() measures the
+    // balance of the picture that goes into the style stage, after() puts a share of it back (persist.em.m10r.awb, 0 = off, default 0.7, 1 = the camera's balance exactly), so the
+    // look keeps its tone and contrast but whites stay as the camera's automatic white balance made them.
+
+    private static float[] inBalance;
+
+    private static float[] balance(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int stepX = Math.max(1, w / 256), stepY = Math.max(1, h / 192);
+        double r = 0, g = 0, bl = 0;
+        long n = 0;
+        for (int y = stepY / 2; y < h; y += stepY) {
+            for (int x = stepX / 2; x < w; x += stepX) {
+                int p = b.getPixel(x, y);
+                r += (p >> 16) & 0xFF;
+                g += (p >> 8) & 0xFF;
+                bl += p & 0xFF;
+                n++;
+            }
+        }
+        if (n == 0 || g <= 0) {
+            return null;
+        }
+        return new float[] {(float) (r / g), (float) (bl / g)};
+    }
+
+    public static void before(Bitmap b) {
+        inBalance = null;
+        try {
+            if (active() && number("persist.em.m10r.awb", 0.7f) > 0f && b != null) {
+                inBalance = balance(b);
+            }
+        } catch (Throwable e) {
+            Log.w(TAG, "white balance measure failed", e);
+        }
+    }
+
+    public static void after(Bitmap b) {
+        float[] in = inBalance;
+        inBalance = null;
+        try {
+            float k = number("persist.em.m10r.awb", 0.7f);
+            if (!active() || k <= 0f || in == null || b == null || !b.isMutable()) {
+                return;
+            }
+            float[] out = balance(b);
+            if (out == null) {
+                return;
+            }
+            float gr = (float) Math.pow(in[0] / out[0], k);
+            float gb = (float) Math.pow(in[1] / out[1], k);
+            gr = Math.max(0.8f, Math.min(1.2f, gr));
+            gb = Math.max(0.8f, Math.min(1.2f, gb));
+            ColorMatrix m = new ColorMatrix(new float[] {gr, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, gb, 0, 0, 0, 0, 0, 1, 0});
+            Bitmap copy = b.copy(Bitmap.Config.ARGB_8888, false);
+            if (copy == null) {
+                return;
+            }
+            Paint paint = new Paint();
+            paint.setColorFilter(new ColorMatrixColorFilter(m));
+            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC));
+            new Canvas(b).drawBitmap(copy, 0, 0, paint);
+            copy.recycle();
+            Log.i(TAG, "M10R automatic white balance: camera R/G " + in[0] + " B/G " + in[1] + ", after filter R/G " + out[0] + " B/G " + out[1] + " -> gains R " + gr + " B " + gb + " (awb " + k + ")");
+        } catch (Throwable e) {
+            Log.w(TAG, "automatic white balance skipped", e);
+        }
     }
 
     private static float lux, cct, cctUsed, denoise, density;

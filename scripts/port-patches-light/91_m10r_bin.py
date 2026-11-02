@@ -40,5 +40,19 @@ hook = ""
 for reg, name in (("v23", "lux"), ("v24", "cct"), ("v27", "denoise"), ("v28", "density"), ("v29", "warmth")):
     hook += ("    invoke-static/range {%s .. %s}, Lessentialmoments/light/M10rBin;->%s(F)F\n\n    move-result %s\n\n" % (reg, reg, name, reg))
 new = new[:c.start()] + hook + new[c.start():]
+
+# automatic white balance: measure the picture before the style stage, restore a share of its balance after the warm filter
+style = re.compile(r"(?P<l> *)invoke-static \{v3, v5, v13, v11\}, Lcom/codex/leicaapp/LegendaryPostProcessor;->applyStyleOriented\(Landroid/graphics/Bitmap;III\)Z\n")
+styles = list(style.finditer(new))
+if len(styles) != 1:
+    sys.exit("m10r_bin: expected exactly 1 applyStyleOriented call in process(), found %d" % len(styles))
+s = styles[0]
+new = new[:s.start()] + "    invoke-static {v3}, Lessentialmoments/light/M10rBin;->before(Landroid/graphics/Bitmap;)V\n\n" + new[s.start():]
+warm = re.compile(r"(?P<call> *invoke-static/range \{v21 \.\. v29\}, Lcom/codex/leicaapp/LegendaryPostProcessor;->applyWarmOriginalFilter\(Landroid/graphics/Bitmap;Ljava/lang/String;FFFFFFF\)Z\n\n? *move-result v0\n)")
+warms = list(warm.finditer(new))
+if len(warms) != 1:
+    sys.exit("m10r_bin: expected exactly 1 applyWarmOriginalFilter result in process(), found %d" % len(warms))
+w = warms[0]
+new = new[:w.end()] + "\n    invoke-static {v3}, Lessentialmoments/light/M10rBin;->after(Landroid/graphics/Bitmap;)V\n" + new[w.end():]
 open(path, "w", encoding="utf-8", errors="surrogateescape").write(t[:m.start()] + new + t[m.end():])
 print("m10r_bin: M9 style filter parameters go through M10rBin.path, its numbers through M10rBin.lux/cct/denoise/density/warmth in " + rel)
