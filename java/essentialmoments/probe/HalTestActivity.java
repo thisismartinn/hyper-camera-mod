@@ -55,6 +55,8 @@ public final class HalTestActivity extends Activity {
     private HandlerThread thread;
     private Handler handler;
     private CameraManager cm;
+    private boolean keysMode;
+    private boolean dumpAllResult;
 
     private static final class Case {
         String name, camera, physical;
@@ -90,6 +92,7 @@ public final class HalTestActivity extends Activity {
         thread.start();
         handler = new Handler(thread.getLooper());
         cm = (CameraManager) getSystemService(CAMERA_SERVICE);
+        keysMode = getIntent().getBooleanExtra("keys", false);
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -109,7 +112,7 @@ public final class HalTestActivity extends Activity {
             text.append(s).append('\n');
             if (dir != null) {
                 try {
-                    FileOutputStream os = new FileOutputStream(new File(dir, "em_haltest.txt"));
+                    FileOutputStream os = new FileOutputStream(new File(dir, keysMode ? "em_haltest_keys.txt" : "em_haltest.txt"));
                     os.write(text.toString().getBytes("UTF-8"));
                     os.close();
                 } catch (Throwable ignored) {
@@ -133,6 +136,11 @@ public final class HalTestActivity extends Activity {
             say("camera " + id + " physical=" + c.getPhysicalCameraIds() + " facing=" + c.get(CameraCharacteristics.LENS_FACING));
         }
         List<Case> cases = new ArrayList<Case>();
+        if (keysMode) {
+            dumpKeys();
+            dumpAllResult = true;
+            cases.add(new Case("keys_tele_3.4x", "0", null, 3.4f, false, false, "1.4", 3));
+        } else {
         cases.add(new Case("01_main_1x_base", "0", null, 1f, false, false, "1.4", 3));
         cases.add(new Case("02_main_1x_reqtags_f1.4", "0", null, 1f, true, false, "1.4", 3));
         cases.add(new Case("03_main_1x_sess_req_f1.4", "0", null, 1f, true, true, "1.4", 3));
@@ -147,6 +155,7 @@ public final class HalTestActivity extends Activity {
         cases.add(new Case("12_phys4_sess_req_f1.4", "0", "4", 1f, true, true, "1.4", 3));
         cases.add(new Case("13_phys4_sess_req_f16", "0", "4", 1f, true, true, "16", 3));
         cases.add(new Case("14_direct_id4_base", "4", null, 1f, false, false, "1.4", 3));
+        }
         for (Case c : cases) {
             say("");
             say("===== " + c.name + " (camera " + c.camera + (c.physical != null ? " physical stream " + c.physical : "") + ", zoom " + c.zoom + ", req tags " + c.req + ", session tags " + c.sess + ", f/" + c.fnum + ", MD " + c.md + ")");
@@ -160,6 +169,47 @@ public final class HalTestActivity extends Activity {
         }
         say("");
         say("===== DONE. Files: " + (dir != null ? dir.getAbsolutePath() : "?"));
+    }
+
+    /** keys mode (am start ... --ez keys true): every static, request, session key name of the cameras, plus every result key of one capture. */
+    private void dumpKeys() {
+        String[] ids = {"0", "1", "2", "3", "4"};
+        for (String id : ids) {
+            try {
+                CameraCharacteristics c = cm.getCameraCharacteristics(id);
+                say("");
+                say("######## camera " + id + " static keys");
+                for (CameraCharacteristics.Key<?> k : c.getKeys()) {
+                    String n = k.getName();
+                    if (!n.startsWith("android.")) {
+                        say("static " + n + " = " + show(c.get(k)));
+                    }
+                }
+                List<CaptureRequest.Key<?>> rk = c.getAvailableCaptureRequestKeys();
+                say("camera " + id + " request keys (" + rk.size() + "), vendor ones:");
+                for (CaptureRequest.Key<?> k : rk) {
+                    if (!k.getName().startsWith("android.")) {
+                        say("request " + k.getName());
+                    }
+                }
+                List<CaptureRequest.Key<?>> sk = c.getAvailableSessionKeys();
+                say("camera " + id + " session keys (" + (sk == null ? 0 : sk.size()) + ")");
+                if (sk != null) {
+                    for (CaptureRequest.Key<?> k : sk) {
+                        say("session " + k.getName());
+                    }
+                }
+                List<CaptureResult.Key<?>> resk = c.getAvailableCaptureResultKeys();
+                say("camera " + id + " result keys (" + resk.size() + "), vendor ones:");
+                for (CaptureResult.Key<?> k : resk) {
+                    if (!k.getName().startsWith("android.")) {
+                        say("result " + k.getName());
+                    }
+                }
+            } catch (Throwable e) {
+                say("camera " + id + " not readable: " + e);
+            }
+        }
     }
 
     // ---- tag helpers ----
@@ -406,6 +456,11 @@ public final class HalTestActivity extends Activity {
         b.append(" focal=").append(res.get(CaptureResult.LENS_FOCAL_LENGTH));
         b.append(" crop=").append(res.get(CaptureResult.SCALER_CROP_REGION));
         int n = 0;
+        if (dumpAllResult) {
+            for (CaptureResult.Key<?> k : res.getKeys()) {
+                b.append("\n    all result key ").append(k.getName()).append(" = ").append(show(res.get(k)));
+            }
+        }
         for (CaptureResult.Key<?> k : res.getKeys()) {
             String name = k.getName().toLowerCase(Locale.US);
             for (String w : WORDS) {
