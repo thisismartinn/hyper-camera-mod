@@ -2,7 +2,7 @@
 """Light-base patch 102: hide the "Video" tab of the camera's Settings screen.
 
 CameraPreferenceActivity builds the settings tab list (Photo, Video, General, Experimental features) as ArrayList entries of Lg0/b;(titleResId, fragmentClass).
-This removes the entry whose fragment is CameraCamcorderPreferenceFragment, so the Video settings page is not offered. The settings search index (CameraSettingsSearchProvider.query) also lists
+This leaves out the entry whose fragment is CameraCamcorderPreferenceFragment (only the add to the list; its const-class register is read again later in the method), so the Video settings page is not offered. The settings search index (CameraSettingsSearchProvider.query) also lists
 a "Video" result that opens that page; its availability test result is forced to false, so the search does not offer it either.
 
 Usage: 102_hide_video_settings.py <decoded-dir>   Fails unless the entry occurs exactly once.
@@ -27,8 +27,19 @@ hits = list(pat.finditer(t))
 if len(hits) != 1:
     sys.exit("hide_video_settings: expected exactly 1 Video tab entry, found %d" % len(hits))
 h = hits[0]
-open(path, "w", encoding="utf-8", errors="surrogateescape").write(t[:h.start()] + t[h.end():])
-print("hide_video_settings: Video tab removed from " + rel)
+# keep the const-class (its register is read again further down in the same method); only the add to the tab list goes
+block = h.group(0)
+add = re.search(r"    invoke-virtual \{v\d+, " + re.escape(h.group("o")) + r"\}, Ljava/util/ArrayList;->add\(Ljava/lang/Object;\)Z\n\n", block)
+block2 = block[:add.start()] + block[add.end():]
+t = t[:h.start()] + block2 + t[h.end():]
+# the same method opens the tab of the requested mode by class name; for a video mode that was the Video class, now it is the Photo class (v7)
+tail = re.compile(r"(    :cond_6\n    invoke-virtual \{)(v\d+)(\}, Ljava/lang/Class;->getName\(\)Ljava/lang/String;\n)")
+th = list(tail.finditer(t))
+if len(th) != 1 or th[0].group(2) != h.group("c"):
+    sys.exit("hide_video_settings: expected exactly 1 Video class name read in the tab selection, found %d" % len(th))
+t = t[:th[0].start(2)] + "v7" + t[th[0].end(2):]
+open(path, "w", encoding="utf-8", errors="surrogateescape").write(t)
+print("hide_video_settings: Video tab not added to the list in " + rel)
 
 # the search index entry for the Video page
 rel2 = "com/android/camera/settings/CameraSettingsSearchProvider.smali"
