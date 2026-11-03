@@ -31,6 +31,10 @@ public final class Crop35 {
 
     public static byte[] apply(byte[] jpeg) {
         try {
+            if (jpeg != null && ExtType.type() == 0 && LensChip.effect() == 2) {
+                // 75mm lens effect: the real tele lens (no crop), background blurred around people by PersonBlur
+                return PersonBlur.apply(jpeg);
+            }
             if (jpeg == null || ExtType.type() != 2) {
                 return jpeg;
             }
@@ -60,7 +64,7 @@ public final class Crop35 {
             }
             ByteArrayOutputStream out = new ByteArrayOutputStream(jpeg.length);
             cropped.compress(Bitmap.CompressFormat.JPEG, 100, out);
-            byte[] bytes = withExif(jpeg, out.toByteArray(), outW, outH, effect == 2 ? "75" : "35", factor);
+            byte[] bytes = withExif(jpeg, out.toByteArray(), outW, outH, effect == 2 ? "75" : "35", factor, false);
             Log.i(TAG, "cropped " + source.getWidth() + "x" + source.getHeight() + " -> " + w + "x" + h + " (" + factor + "x), file " + outW + "x" + outH + " in " + (System.nanoTime() - start) / 1000000 + " ms");
             source.recycle();
             cropped.recycle();
@@ -79,7 +83,7 @@ public final class Crop35 {
         }
     }
 
-    private static byte[] withExif(byte[] original, byte[] cropped, int w, int h, String equivalent, float factor) {
+    static byte[] withExif(byte[] original, byte[] cropped, int w, int h, String equivalent, float factor, boolean upright) {
         File file = null;
         try {
             Object app = Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
@@ -98,6 +102,9 @@ public final class Crop35 {
                 if (value != null) {
                     to.setAttribute(tag, value);
                 }
+            }
+            if (upright) {
+                to.setAttribute(ExifInterface.TAG_ORIENTATION, String.valueOf(ExifInterface.ORIENTATION_NORMAL));
             }
             to.setAttribute(ExifInterface.TAG_PIXEL_X_DIMENSION, String.valueOf(w));
             to.setAttribute(ExifInterface.TAG_PIXEL_Y_DIMENSION, String.valueOf(h));
