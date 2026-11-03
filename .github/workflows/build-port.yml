@@ -21,6 +21,10 @@ on:
         description: Package id of the built app
         required: true
         default: com.martin.essentialmoments
+      haltest:
+        description: Test build only - also include the hand-started HAL test activity (essentialmoments.probe.HalTestActivity)
+        type: boolean
+        default: false
       module:
         description: Build the privileged-app Magisk module instead of the plain APK (one artifact only, to save Actions storage)
         type: boolean
@@ -66,6 +70,7 @@ jobs:
           PACKAGE_ID: ${{ inputs.package_id }}
           PORT_PACKAGE: ${{ inputs.base == 'light' && 'com.kobbin.leica' || 'com.kobbin.leica.compatccc' }}
           PATCH_SET: ${{ inputs.base == 'light' && 'light' || '' }}
+          HALTEST: ${{ inputs.haltest && '1' || '' }}
           SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}

@@ -28,6 +28,8 @@ if [ -n "${PATCH_SET:-}" ]; then
 else
   for p in "$here"/port-patches/[1-9]*.py; do [ -e "$p" ] && python3 -I "$p" "$work/app"; done
 fi
+# HALTEST=1: declare the hand-started HAL test activity (test builds only)
+[ "${HALTEST:-}" = "1" ] && python3 -I "$here/optional/101_haltest.py" "$work/app"
 java -jar "$tools/apktool.jar" b -o "$work/unsigned.apk" "$work/app"
 
 ks="$work/key.jks"; pass="${KEYSTORE_PASS:-android}"; alias="${KEY_ALIAS:-key}"

@@ -7,7 +7,10 @@ tools="${TOOLS_DIR:-$here/../tools}"
 out="$1"
 tmp="$(mktemp -d)"
 mkdir -p "$tmp/classes" "$tmp/dex"
-javac -nowarn --release 8 -cp "$tools/android.jar" -d "$tmp/classes" $(find "$here/../java" -name '*.java')
+# HALTEST=1 also compiles the optional HAL test activity (java-optional/haltest); it is not part of normal builds.
+extra=""
+[ "${HALTEST:-}" = "1" ] && extra="$(find "$here/../java-optional/haltest" -name '*.java')"
+javac -nowarn --release 8 -cp "$tools/android.jar" -d "$tmp/classes" $(find "$here/../java" -name '*.java') $extra
 java -cp "$tools/r8.jar" com.android.tools.r8.D8 --lib "$tools/android.jar" --min-api 29 --output "$tmp/dex" \
   $(find "$tmp/classes" -name '*.class')
 rm -rf "$out"
