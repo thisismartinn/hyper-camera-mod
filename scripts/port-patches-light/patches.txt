@@ -32,3 +32,5 @@
 89_fake_caps.py
 # Settings screen: no Video tab
 102_hide_video_settings.py
+# Feature descriptions screen and General settings: no tabs / entries of modes this build does not offer
+103_hide_feature_ui.py
