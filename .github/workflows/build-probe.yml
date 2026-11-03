@@ -1,0 +1,56 @@
+name: Build EM Probe (camera test app)
+
+# Small standalone test app (no Xiaomi files in it): camera list/keys, two physical cameras at once, system bokeh extension, HAL vendor-tag test.
+# The build is attached to a DRAFT release of this private repository (probe-N); do not publish it.
+on:
+  workflow_dispatch:
+    inputs:
+      module:
+        description: Also build the privileged-app Magisk module (module zip is attached next to the APK)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Fetch tools
+        run: scripts/fetch-tools.sh tools
+      - name: Build
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          MODULE: ${{ inputs.module }}
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          probe-app/build.sh "$bt" tools/android.jar tools/r8.jar em-probe.apk
+          if [ "$MODULE" = "true" ]; then probe-app/make-module.sh em-probe.apk em-probe-priv-module.zip; fi
+      - name: Attach to a draft release
+        if: ${{ github.event.repository.private }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODULE: ${{ inputs.module }}
+        run: |
+          set -euo pipefail
+          files=(em-probe.apk)
+          [ "$MODULE" = "true" ] && files+=(em-probe-priv-module.zip)
+          tag="probe-${{ github.run_number }}"
+          gh release create "$tag" "${files[@]}" --draft --target "$GITHUB_SHA" \
+            --title "Probe ${{ github.run_number }} (${GITHUB_SHA::7})" \
+            --notes "EM Probe test app of ${GITHUB_SHA::7}. Draft: visible only to people with write access."
+          gh release list --limit 100 --json tagName,isDraft,createdAt \
+            --jq '[.[] | select(.isDraft and (.tagName | startswith("probe-")))] | sort_by(.createdAt) | reverse | .[3:] | .[].tagName' \
+            | while read -r old; do [ -n "$old" ] && gh release delete "$old" --yes || true; done
