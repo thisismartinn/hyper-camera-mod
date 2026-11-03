@@ -164,7 +164,46 @@ public final class M10rBin {
         }
     }
 
+    /** Called after the warm filter: restores a share of the camera's white balance, then softens fine detail (persist.em.m10r.detail). */
     public static void after(Bitmap b) {
+        restoreBalance(b);
+        soften(b);
+    }
+
+    // ---- less sharpened look ----
+    // The camera and the native filter leave fine detail crisp. persist.em.m10r.detail (0 = off, default 0.3) takes that share of the fine detail out: the picture is blended with a low-passed
+    // copy of itself, (1 - k) * picture + k * blurred, which lowers every detail finer than the blur by exactly the factor (1 - k) and leaves tones and colours as they are.
+    // persist.em.m10r.dradius = how many times the copy is halved before it is scaled back up (default 1 = about 2 px detail, 2 = about 4 px, max 3).
+
+    public static void soften(Bitmap b) {
+        try {
+            float k = Math.max(0f, Math.min(1f, number("persist.em.m10r.detail", 0.3f)));
+            if (!active() || k <= 0f || b == null || !b.isMutable()) {
+                return;
+            }
+            int halvings = Math.max(1, Math.min(3, Math.round(number("persist.em.m10r.dradius", 1f))));
+            int w = b.getWidth(), h = b.getHeight();
+            Bitmap low = b;
+            for (int i = 0; i < halvings; i++) {
+                Bitmap next = Bitmap.createScaledBitmap(low, Math.max(1, low.getWidth() / 2), Math.max(1, low.getHeight() / 2), true);
+                if (low != b) {
+                    low.recycle();
+                }
+                low = next;
+            }
+            Bitmap up = Bitmap.createScaledBitmap(low, w, h, true);
+            low.recycle();
+            Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+            paint.setAlpha(Math.round(k * 255f));
+            new Canvas(b).drawBitmap(up, 0, 0, paint);
+            up.recycle();
+            Log.i(TAG, "M10R detail softening: " + k + ", radius " + halvings + " halving(s)");
+        } catch (Throwable e) {
+            Log.w(TAG, "detail softening skipped", e);
+        }
+    }
+
+    private static void restoreBalance(Bitmap b) {
         float[] in = inBalance;
         inBalance = null;
         try {
