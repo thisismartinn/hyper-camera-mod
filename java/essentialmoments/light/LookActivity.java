@@ -99,6 +99,27 @@ public final class LookActivity extends Activity {
         });
         root.addView(master);
 
+        final Switch lut = new Switch(this);
+        lut.setText("Extra LUT pass before the style (as in the Leica A port)");
+        lut.setChecked("1".equals(values.get("lut1")));
+        lut.setPadding(0, dp(8), 0, dp(8));
+        lut.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton v, boolean on) {
+                if (!building) {
+                    if (on) { values.put("lut1", "1"); } else { values.remove("lut1"); }
+                    save();
+                }
+            }
+        });
+        root.addView(lut);
+        refreshers.add(new Runnable() {
+            @Override
+            public void run() {
+                lut.setChecked(false);
+            }
+        });
+
         for (Spec s : specs) {
             addSlider(root, s);
         }
@@ -229,7 +250,7 @@ public final class LookActivity extends Activity {
 
     private String overrides() {
         StringBuilder b = new StringBuilder();
-        String[] names = {"m10r", "m10r.detail", "m10r.dradius", "m10r.soft", "m10r.awb", "m10r.saturation", "m10r.grain", "m10r.vignette", "m10r.cct", "m10r.warmth", "m10r.density", "m10r.lux"};
+        String[] names = {"m10r", "m10r.lut1", "m10r.detail", "m10r.dradius", "m10r.soft", "m10r.awb", "m10r.saturation", "m10r.grain", "m10r.vignette", "m10r.cct", "m10r.warmth", "m10r.density", "m10r.lux"};
         for (String n : names) {
             String v = ExtTest.text("persist.em." + n, "").trim();
             if (!v.isEmpty()) {

@@ -47,7 +47,8 @@ styles = list(style.finditer(new))
 if len(styles) != 1:
     sys.exit("m10r_bin: expected exactly 1 applyStyleOriented call in process(), found %d" % len(styles))
 s = styles[0]
-new = new[:s.start()] + "    invoke-static {v3}, Lessentialmoments/light/M10rBin;->before(Landroid/graphics/Bitmap;)V\n\n" + new[s.start():]
+new = (new[:s.start()] + "    invoke-static {v3}, Lessentialmoments/light/M10rBin;->before(Landroid/graphics/Bitmap;)V\n\n"
+       + "    invoke-static {v3}, Lessentialmoments/light/M10rBin;->lut1(Landroid/graphics/Bitmap;)V\n\n" + new[s.start():])
 warm = re.compile(r"(?P<call> *invoke-static/range \{v21 \.\. v29\}, Lcom/codex/leicaapp/LegendaryPostProcessor;->applyWarmOriginalFilter\(Landroid/graphics/Bitmap;Ljava/lang/String;FFFFFFF\)Z\n\n? *move-result v0\n)")
 warms = list(warm.finditer(new))
 if len(warms) != 1:

@@ -171,6 +171,32 @@ public final class M10rBin {
         return new float[] {(float) (r / g), (float) (bl / g)};
     }
 
+    // ---- optional first LUT pass (persist.em.m10r.lut1 = 1) ----
+    // The Leica A port runs the M10R parameter file twice: first the "original filter" (MadridLegendary.filter, a stub that jumps to LegendaryPostProcessor.applyOriginalFilter in libm9base),
+    // then the style models and the warm filter. This calls the same native function on the picture before the style models, with light 200, 5500 K and zoom 1 (the constants of the rest of the chain).
+    private static Method originalFilter;
+
+    public static void lut1(Bitmap b) {
+        try {
+            if (!active() || b == null || !"1".equals(raw("persist.em.m10r.lut1"))) {
+                return;
+            }
+            String file = path(null);
+            if (file == null) {
+                return;
+            }
+            if (originalFilter == null) {
+                Class<?> c = Class.forName("com.codex.leicaapp.LegendaryPostProcessor");
+                originalFilter = c.getDeclaredMethod("applyOriginalFilter", Bitmap.class, String.class, float.class, float.class, float.class, float.class);
+                originalFilter.setAccessible(true);
+            }
+            Object ok = originalFilter.invoke(null, b, file, Float.valueOf(200f), Float.valueOf(5500f), Float.valueOf(1f), Float.valueOf(0f));
+            Log.i(TAG, "M10R extra LUT pass (original filter) applied: " + ok);
+        } catch (Throwable e) {
+            Log.w(TAG, "extra LUT pass skipped", e);
+        }
+    }
+
     public static void before(Bitmap b) {
         inBalance = null;
         try {
