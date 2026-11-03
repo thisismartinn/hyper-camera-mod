@@ -186,6 +186,91 @@ public final class M10rBin {
     public static void after(Bitmap b) {
         restoreBalance(b);
         soften(b);
+        finish(b);
+    }
+
+    // ---- muted colour, vignette and fine grain (the last step of the M10-R chain of the other Leica port: LUT -> style -> vignette and grain) ----
+    // persist.em.m10r.saturation (default 1.0, below 1 = muted colours), persist.em.m10r.vignette (default 0.3, 1.0 darkens the corners to about 60 %), persist.em.m10r.grain
+    // (default 0.3, noise that is stronger in the shadows). The three are applied together in one pass over the picture, after the detail softening so the grain stays crisp.
+
+    private static float smooth(float e0, float e1, float x) {
+        float t = Math.max(0f, Math.min(1f, (x - e0) / (e1 - e0)));
+        return t * t * (3f - 2f * t);
+    }
+
+    public static void finish(Bitmap b) {
+        try {
+            if (!active() || b == null || !b.isMutable()) {
+                return;
+            }
+            final float sat = Math.max(0f, Math.min(2f, number("persist.em.m10r.saturation", 1f)));
+            final float vig = Math.max(0f, Math.min(1f, number("persist.em.m10r.vignette", 0.3f)));
+            final float grain = Math.max(0f, Math.min(1f, number("persist.em.m10r.grain", 0.3f)));
+            if (Math.abs(sat - 1f) < 0.005f && vig <= 0f && grain <= 0f) {
+                return;
+            }
+            final int w = b.getWidth(), h = b.getHeight();
+            // vignette multiplier by squared distance from the centre (aspect-corrected like the other port: x is compressed to 0.75), 1024 steps
+            final int N = 1024;
+            final float maxD2 = 0.375f * 0.375f + 0.5f * 0.5f;
+            final float[] mult = new float[N + 1];
+            for (int i = 0; i <= N; i++) {
+                float d = (float) Math.sqrt(maxD2 * i / N);
+                float v = smooth(1.4f, 0.2f, d);                 // 1 in the middle, 0.5 in the corners
+                float m0 = (1f - v) * 0.2f + v;                  // 1.0 .. 0.6
+                mult[i] = 1f - vig * (1f - m0);
+            }
+            final float[] nx2 = new float[w];
+            for (int x = 0; x < w; x++) {
+                float nx = ((x + 0.5f) / w - 0.5f) * 0.75f;
+                nx2[x] = nx * nx;
+            }
+            final float idx = N / maxD2;
+            final int band = 256;
+            int[] px = new int[w * band];
+            final int seed = (int) (System.nanoTime() & 0x7FFFFFFF) | 1;
+            for (int y0 = 0; y0 < h; y0 += band) {
+                int bh = Math.min(band, h - y0);
+                b.getPixels(px, 0, w, 0, y0, w, bh);
+                for (int r = 0; r < bh; r++) {
+                    int y = y0 + r;
+                    float ny = (y + 0.5f) / h - 0.5f;
+                    float ny2 = ny * ny;
+                    int s = (y * 0x9E3779B1) ^ seed;
+                    if (s == 0) {
+                        s = 1;
+                    }
+                    int o = r * w;
+                    for (int x = 0; x < w; x++) {
+                        int p = px[o + x];
+                        float fr = (p >> 16) & 0xFF, fg = (p >> 8) & 0xFF, fb = p & 0xFF;
+                        if (sat != 1f) {
+                            float l = 0.299f * fr + 0.587f * fg + 0.114f * fb;
+                            fr = l + (fr - l) * sat;
+                            fg = l + (fg - l) * sat;
+                            fb = l + (fb - l) * sat;
+                        }
+                        int k = (int) ((nx2[x] + ny2) * idx);
+                        float m = mult[k > N ? N : k];
+                        if (grain > 0f) {
+                            s ^= s << 13; s ^= s >>> 17; s ^= s << 5;                     // xorshift32
+                            int n = ((s >>> 24) & 0xFF) + ((s >>> 16) & 0xFF) + ((s >>> 8) & 0xFF) - 382;   // about +-127, bell shaped
+                            float lum = (0.299f * fr + 0.587f * fg + 0.114f * fb) * (1f / 255f);
+                            m *= 1f + grain * 0.14f * (1f - 0.6f * lum) * (n * (1f / 127f));
+                        }
+                        int ir = (int) (fr * m + 0.5f), ig = (int) (fg * m + 0.5f), ib = (int) (fb * m + 0.5f);
+                        ir = ir < 0 ? 0 : (ir > 255 ? 255 : ir);
+                        ig = ig < 0 ? 0 : (ig > 255 ? 255 : ig);
+                        ib = ib < 0 ? 0 : (ib > 255 ? 255 : ib);
+                        px[o + x] = (p & 0xFF000000) | (ir << 16) | (ig << 8) | ib;
+                    }
+                }
+                b.setPixels(px, 0, w, 0, y0, w, bh);
+            }
+            Log.i(TAG, "M10R finish: saturation " + sat + ", vignette " + vig + ", grain " + grain);
+        } catch (Throwable e) {
+            Log.w(TAG, "finish step skipped", e);
+        }
     }
 
     // ---- less sharpened look ----

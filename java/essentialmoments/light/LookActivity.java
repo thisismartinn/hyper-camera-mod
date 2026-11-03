@@ -43,6 +43,9 @@ public final class LookActivity extends Activity {
         new Spec("dradius", "Detail size", "Size of the detail that is softened: 1 = fine (about 2 px), 3 = coarse.", 1f, 3f, 1f, 1f, ""),
         new Spec("soft", "Softness", "Adds to the filter's own denoise strength.", 0f, 0.6f, 0.05f, 0.15f, ""),
         new Spec("awb", "White balance", "Share of the camera's own white balance restored after the style. 0 = off, 1 = exact.", 0f, 1f, 0.05f, 0.8f, ""),
+        new Spec("saturation", "Colour saturation", "Below 1 = muted colours, above 1 = more colour.", 0.5f, 1.3f, 0.05f, 1f, ""),
+        new Spec("grain", "Grain", "Fine film grain, stronger in the shadows. 0 = off.", 0f, 1f, 0.05f, 0.3f, ""),
+        new Spec("vignette", "Vignette", "Darkens the corners. 0 = off, 1 = corners about 40 % darker.", 0f, 1f, 0.05f, 0.3f, ""),
         new Spec("cct", "Colour temperature", "Fixed colour temperature fed to the filter.", 3000f, 8000f, 100f, 5500f, " K"),
         new Spec("warmth", "Warmth", "Warmth of the filter (port value 0.3).", 0f, 1f, 0.05f, 0.3f, ""),
         new Spec("density", "Density", "Tone density of the filter (port value -0.95). More negative = denser.", -2f, 0f, 0.05f, -0.95f, ""),
@@ -226,7 +229,7 @@ public final class LookActivity extends Activity {
 
     private String overrides() {
         StringBuilder b = new StringBuilder();
-        String[] names = {"m10r", "m10r.detail", "m10r.dradius", "m10r.soft", "m10r.awb", "m10r.cct", "m10r.warmth", "m10r.density", "m10r.lux"};
+        String[] names = {"m10r", "m10r.detail", "m10r.dradius", "m10r.soft", "m10r.awb", "m10r.saturation", "m10r.grain", "m10r.vignette", "m10r.cct", "m10r.warmth", "m10r.density", "m10r.lux"};
         for (String n : names) {
             String v = ExtTest.text("persist.em." + n, "").trim();
             if (!v.isEmpty()) {
