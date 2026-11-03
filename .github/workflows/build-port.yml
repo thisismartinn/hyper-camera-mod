@@ -1,7 +1,9 @@
 name: Build essential-moments from port
 
 # Private repositories only. The output APK contains Xiaomi's native libraries and models, so it must
-# never be published, attached to a release, or built in a public repository.
+# never be built in a public repository or made public. The build is attached to a DRAFT release of this
+# private repository (drafts are visible only to people with write access; release files do not count
+# against the Actions artifact quota). Never publish that release.
 on:
   workflow_dispatch:
     inputs:
@@ -31,6 +33,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: write
     steps:
       - name: Refuse to run in a public repository
         if: ${{ !github.event.repository.private }}
@@ -67,8 +71,26 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           MODULE_OUT: ${{ inputs.module && format('{0}/essential-moments-priv-module.zip', github.workspace) || '' }}
         run: scripts/build-port.sh port.apk essential-moments.apk
+      - name: Attach the build to a draft release (private repository only)
+        if: ${{ github.event.repository.private }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODULE: ${{ inputs.module }}
+        run: |
+          set -euo pipefail
+          file=essential-moments.apk
+          [ "$MODULE" = "true" ] && file=essential-moments-priv-module.zip
+          tag="build-${{ github.run_number }}"
+          gh release create "$tag" "$file" --draft --target "$GITHUB_SHA" \
+            --title "Build ${{ github.run_number }} (${GITHUB_SHA::7})" \
+            --notes "Private build of ${GITHUB_SHA::7}, base ${{ inputs.base }}, package ${{ inputs.package_id }}. Draft: visible only to people with write access. Do not publish."
+          # keep the three newest draft builds, delete older ones
+          gh release list --limit 100 --json tagName,isDraft,createdAt \
+            --jq '[.[] | select(.isDraft and (.tagName | startswith("build-")))] | sort_by(.createdAt) | reverse | .[3:] | .[].tagName' \
+            | while read -r old; do [ -n "$old" ] && gh release delete "$old" --yes || true; done
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.module }}
+        continue-on-error: true
         with:
           name: essential-moments-port-apk
           path: essential-moments.apk
@@ -76,6 +98,7 @@ jobs:
           compression-level: 0
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.module }}
+        continue-on-error: true
         with:
           name: essential-moments-priv-module
           path: essential-moments-priv-module.zip
