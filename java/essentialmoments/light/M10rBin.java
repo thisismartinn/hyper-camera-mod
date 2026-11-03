@@ -35,8 +35,8 @@ public final class M10rBin {
     /** Called with the M9 filter-parameter path; returns the path to use for the warm original filter. */
     public static String path(String m9Path) {
         try {
-            if ("0".equals(ExtTest.text("persist.em.m10r", "1").trim())) {
-                log("persist.em.m10r=0, M9 filter parameters: " + m9Path);
+            if (!active()) {
+                log("M10R look off, M9 filter parameters: " + m9Path);
                 return m9Path;
             }
             Context context = context();
@@ -71,13 +71,31 @@ public final class M10rBin {
     // "auto" keeps the measured one), and the filter is a little softer (persist.em.m10r.soft added to the denoise strength, default 0.15). persist.em.m10r.warmth and
     // persist.em.m10r.density replace the M9 constants (0.3 / -0.95); persist.em.m10r.lux replaces the measured lux. persist.em.m10r=0 leaves every number as the port has it.
 
+    /** Value of persist.em.m10r.<x>: the system property if set, else the "M10R look" screen's file, else "". */
+    private static String raw(String name) {
+        String v = ExtTest.text(name, "").trim();
+        if (!v.isEmpty()) {
+            return v;
+        }
+        String prefix = "persist.em.m10r.";
+        if (name.startsWith(prefix)) {
+            String f = LookSettings.get(name.substring(prefix.length()));
+            return f == null ? "" : f.trim();
+        }
+        return "";
+    }
+
     private static boolean active() {
-        return !"0".equals(ExtTest.text("persist.em.m10r", "1").trim());
+        String p = ExtTest.text("persist.em.m10r", "").trim();
+        if (!p.isEmpty()) {
+            return !"0".equals(p);
+        }
+        return !"0".equals(LookSettings.get("enabled"));
     }
 
     private static float number(String name, float fallback) {
         try {
-            String v = ExtTest.text(name, "").trim();
+            String v = raw(name);
             return v.isEmpty() ? fallback : Float.parseFloat(v);
         } catch (Throwable e) {
             return fallback;
@@ -95,7 +113,7 @@ public final class M10rBin {
         if (!active()) {
             return measured;
         }
-        String v = ExtTest.text("persist.em.m10r.cct", "5500").trim();
+        String v = raw("persist.em.m10r.cct");
         if (!"auto".equals(v)) {
             cctUsed = number("persist.em.m10r.cct", 5500f);
         }

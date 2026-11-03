@@ -34,3 +34,5 @@
 102_hide_video_settings.py
 # Feature descriptions screen and General settings: no tabs / entries of modes this build does not offer
 103_hide_feature_ui.py
+# Settings > Photo: "M10R look" screen with sliders for the M9 / M10R tuning
+104_look_settings.py
