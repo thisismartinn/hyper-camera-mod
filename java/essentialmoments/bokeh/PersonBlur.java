@@ -53,7 +53,9 @@ public final class PersonBlur {
         Bitmap full = null;
         try {
             float strength = number("persist.em.blur", 1.0f);
+            Log.i(TAG, "75mm blur requested, strength " + strength + ", " + jpeg.length + " bytes");
             if (strength <= 0f) {
+                Log.i(TAG, "blur is switched off (persist.em.blur)");
                 return jpeg;
             }
             Context ctx = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);

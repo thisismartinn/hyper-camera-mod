@@ -31,7 +31,9 @@ public final class Crop35 {
 
     public static byte[] apply(byte[] jpeg) {
         try {
-            if (jpeg != null && ExtType.type() == 0 && LensChip.effect() == 2) {
+            int lens = LensChip.effect();
+            Log.i(TAG, "photo: lens effect " + lens + ", extension type " + ExtType.type() + (jpeg == null ? ", no data" : ", " + jpeg.length + " bytes"));
+            if (jpeg != null && lens == 2 && ExtType.type() != 2) {
                 // 75mm lens effect: the real tele lens (no crop), background blurred around people by PersonBlur
                 return PersonBlur.apply(jpeg);
             }
