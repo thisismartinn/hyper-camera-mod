@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
  * become round discs like a fast lens makes them); it only reads background pixels, so the person's colours do not bleed, and it grows with the distance from the person.
  * Without a person in the picture the photo is left as it is.
  *
- * persist.em.blur = strength (0 = off, default 1.0), persist.em.blur.size = work size in pixels of the long side (default 1024).
+ * persist.em.blur = strength (0 = off, default 1.0), persist.em.blur.size = work size in pixels of the long side (default and maximum 768: libperson_runner exits with code 2 for anything larger).
  */
 public final class PersonBlur {
     private static final String TAG = "EMPersonBlur";
@@ -72,7 +72,7 @@ public final class PersonBlur {
             }
             full = upright(decoded, orientation);
             int W = full.getWidth(), H = full.getHeight();
-            int work = Math.round(number("persist.em.blur.size", 1024f));
+            int work = Math.max(64, Math.min(768, Math.round(number("persist.em.blur.size", 768f)))); // the person program accepts at most 768 per side (exit 2 otherwise)
             float sc = Math.min(1f, (float) work / Math.max(W, H));
             int w = Math.max(8, Math.round(W * sc)), h = Math.max(8, Math.round(H * sc));
             Bitmap small = Bitmap.createScaledBitmap(full, w, h, true);
@@ -394,7 +394,7 @@ public final class PersonBlur {
                     out = new String(Files.readAllBytes(log.toPath()));
                 } catch (Throwable ignored) {
                 }
-                Log.w(TAG, "person model failed: finished=" + done + (done ? " exit=" + p.exitValue() : "") + " mask bytes=" + mask.length() + " expected " + (long) w * h + " log: " + out);
+                Log.w(TAG, "person model failed (exit codes: 2 size over 768, 3 folder, 4 library, 5 symbols, 6 init, 7 input, 8 run, 9 write): finished=" + done + (done ? " exit=" + p.exitValue() : "") + " mask bytes=" + mask.length() + " expected " + (long) w * h + " log: " + out);
                 if (p.isAlive()) {
                     p.destroyForcibly();
                 }
