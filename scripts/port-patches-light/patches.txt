@@ -32,7 +32,10 @@
 89_fake_caps.py
 # Settings screen: no Video tab
 102_hide_video_settings.py
-# Feature descriptions screen and General settings: no tabs / entries of modes this build does not offer
+# Feature descriptions screen, General/Photo settings, Watermark tabs, Smart suggestions, and search index
 103_hide_feature_ui.py
 # Settings > Photo: "M10R look" screen with sliders for the M9 / M10R tuning
 104_look_settings.py
+# Remove unused heavy assets & native libraries, stub their JNI loaders, and deflate-compress .dex / .so
+105_trim_light_bloat.py
+
