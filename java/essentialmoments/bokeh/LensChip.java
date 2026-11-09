@@ -224,7 +224,7 @@ public final class LensChip {
                         // the stock Lens effects UI replaces the chip and the slider; the ruler's aperture is the blur
                         chip.setVisibility(stockUi ? View.GONE : View.VISIBLE);
                         chip.bringToFront();
-                        blur.setVisibility(stockUi || effect(activity) != 1 ? View.GONE : View.VISIBLE);
+                        blur.setVisibility(stockUi || effect(activity) == 0 ? View.GONE : View.VISIBLE);
                         blur.bringToFront();
                         if (stockUi) {
                             int s = strength();

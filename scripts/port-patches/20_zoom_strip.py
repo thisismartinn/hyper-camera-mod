@@ -39,25 +39,15 @@ new = m.group(1) + "const/4 v0, 0x1\n    if-eqz v0, " + m.group(2)
 open(p, "w", encoding="utf-8", errors="surrogateescape").write(t[:m.start()] + new + t[m.end():])
 print("zoom_strip: gate removed in " + os.path.relpath(p, root))
 
-# 2. stock list for mode 0x100
+# 2. native hardware list for mode 0x100
 p = os.path.join(root, [d for d in sorted(os.listdir(root)) if os.path.exists(os.path.join(root, d, "com/codex/leicaapp/NezhaLensConfig.smali"))][0],
                  "com/codex/leicaapp/NezhaLensConfig.smali")
 t = open(p, encoding="utf-8", errors="surrogateescape").read()
 md = re.search(r"\.method public static d1\(\)Landroid/util/SparseArray;.*?\.end method", t, re.S)
 body = md.group(0)
 arr = re.compile(r"filled-new-array \{v2, v3, v4, v5, v6\}, \[Ljava/lang/Float;\s+move-result-object v1\n")
-if len(arr.findall(body)) != 1 or ".locals 9" not in body:
+if len(arr.findall(body)) != 1:
     sys.exit("zoom_strip: NezhaLensConfig.d1 anchor not found exactly once")
-# six values need new-array/aput-object (filled-new-array takes at most five registers)
-put = ["    const/high16 v10, 0x40000000    # 2.0f\n    invoke-static {v10}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;\n    move-result-object v9\n",
-       "    const/4 v10, 0x6\n    new-array v1, v10, [Ljava/lang/Float;\n"]
-for i, r in enumerate(["v2", "v3", "v9", "v4", "v5", "v6"]):
-    put.append("    const/4 v10, 0x%d\n    aput-object %s, v1, v10\n" % (i, r))
-body = body.replace(".locals 9", ".locals 11")
-# the tele button sits at 3.4x (where the camera hands over to the tele lens on this device) instead of the stock 3.2x
-if body.count("const v1, 0x404ccccd    # 3.2f") != 1:
-    sys.exit("zoom_strip: expected one 3.2f constant in NezhaLensConfig.d1")
-body = body.replace("const v1, 0x404ccccd    # 3.2f", "const v1, 0x4059999a    # 3.4f")
-nb = arr.sub("".join(put), body)
+nb = arr.sub("invoke-static {}, Lessentialmoments/bokeh/LensZoom;->nativeStopsBoxed()[Ljava/lang/Float;\n    move-result-object v1\n", body)
 open(p, "w", encoding="utf-8", errors="surrogateescape").write(t[:md.start()] + nb + t[md.end():])
-print("zoom_strip: NezhaLensConfig.d1 mode 0x100 -> 0.6, 1, 2, 3.4, 4.3, 8.6")
+print("zoom_strip: NezhaLensConfig.d1 mode 0x100 -> LensZoom.nativeStopsBoxed()")
