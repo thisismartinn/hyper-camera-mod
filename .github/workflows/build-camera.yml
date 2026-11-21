@@ -24,6 +24,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: write
     steps:
       - name: Refuse to run in a public repository
         if: ${{ !github.event.repository.private }}
@@ -60,9 +62,16 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: scripts/build.sh base.apk port.apk essential-moments.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: essential-moments-apk
-          path: essential-moments.apk
-          retention-days: 3
-          compression-level: 0
+      - name: Attach the build to a draft release (private repository only)
+        if: ${{ github.event.repository.private }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="build-base-${{ github.run_number }}"
+          gh release create "$tag" essential-moments.apk --draft --target "$GITHUB_SHA" \
+            --title "Base build ${{ github.run_number }} (${GITHUB_SHA::7})" \
+            --notes "Private 18 Pro base build of ${GITHUB_SHA::7}, package ${{ inputs.package_id }}. Draft: visible only to people with write access. Do not publish."
+          gh release list --limit 100 --json tagName,isDraft,createdAt \
+            --jq '[.[] | select(.isDraft and (.tagName | startswith("build-base-")))] | sort_by(.createdAt) | reverse | .[3:] | .[].tagName' \
+            | while read -r old; do [ -n "$old" ] && gh release delete "$old" --yes || true; done

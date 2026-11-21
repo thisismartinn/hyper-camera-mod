@@ -93,19 +93,3 @@ jobs:
           gh release list --limit 100 --json tagName,isDraft,createdAt \
             --jq '[.[] | select(.isDraft and (.tagName | startswith("build-")))] | sort_by(.createdAt) | reverse | .[3:] | .[].tagName' \
             | while read -r old; do [ -n "$old" ] && gh release delete "$old" --yes || true; done
-      - uses: actions/upload-artifact@v4
-        if: ${{ !inputs.module }}
-        continue-on-error: true
-        with:
-          name: essential-moments-port-apk
-          path: essential-moments.apk
-          retention-days: 1
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        if: ${{ inputs.module }}
-        continue-on-error: true
-        with:
-          name: essential-moments-priv-module
-          path: essential-moments-priv-module.zip
-          retention-days: 1
-          compression-level: 0
