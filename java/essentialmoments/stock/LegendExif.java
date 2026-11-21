@@ -19,6 +19,13 @@ public final class LegendExif {
     private static final String DEVICE = "{\"buildDevice\":\"nezha\",\"customize\":\"P1_Leica\",\"cvLensName\":\"\",\"deviceType\":1,\"filterName\":\"Standard\",\"livephotoInfo\":\"\",\"series\":\"\",\"variant\":\"\","
             + "\"version\":4,\"waterLogo\":\"XIAOMI\",\"waterName\":\"17 Ultra by Leica\"}";
     private static final byte[] HEADER = {'E', 'x', 'i', 'f', 0, 0};
+    /** MakerNote of an official M10R photo (identical in the 35mm and 75mm originals): "Xiaomi" 00 01, "MM", 4 entries: 0x30 version (2 in the first half of the value), 0x31 type 0, 0x32 sub mode 3 (M10R), 0x33 pro 0. */
+    private static final byte[] M10R_MAKERNOTE = {
+            'X', 'i', 'a', 'o', 'm', 'i', 0, 1, 'M', 'M', 0, 4,
+            0, 0x30, 0, 4, 0, 0, 0, 1, 0, 2, 0, 0,
+            0, 0x31, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0,
+            0, 0x32, 0, 4, 0, 0, 0, 1, 0, 0, 0, 3,
+            0, 0x33, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0};
 
     private LegendExif() {}
 
@@ -50,12 +57,23 @@ public final class LegendExif {
         return new Entry(tag, 3, 1, new byte[] {0, 0});
     }
 
+    private static Entry shortValue(int tag, int v, boolean big) {
+        return new Entry(tag, 3, 1, big ? new byte[] {(byte) (v >> 8), (byte) v} : new byte[] {(byte) v, (byte) (v >> 8)});
+    }
+
     /**
      * @param app1 payload of an Exif APP1 segment ("Exif\0\0" + TIFF)
      * @param zoom zoom of the photo for the "zoomMultiple" field (1.2 in the official M3 photo)
      * @return the edited payload, or null when it could not be edited (the caller keeps the original)
      */
     public static byte[] apply(byte[] app1, double zoom) {
+        return apply(app1, zoom, false);
+    }
+
+    /**
+     * @param m10r true for an M10R photo: the tags of an official M10R original (OpMode 36864, 0x8898 = 4, 0xa661, 0xa217, the V2 MakerNote with sub mode 3) and no 0x88b0 "legendmode"
+     */
+    public static byte[] apply(byte[] app1, double zoom, boolean m10r) {
         try {
             if (app1 == null || app1.length < 14) {
                 return null;
@@ -67,6 +85,10 @@ public final class LegendExif {
             }
             byte[] tiff = Arrays.copyOfRange(app1, HEADER.length, app1.length);
             String shot = SHOT.replace("%ZOOM%", String.valueOf(zoom));
+            if (m10r) {
+                shot = shot.replace("\"OpMode\":36866", "\"OpMode\":36864");
+            }
+            boolean big = tiff[0] == 'M';
             List<Entry> ifd0 = new ArrayList<>();
             ifd0.add(ascii(0x0110, MODEL));
             ifd0.add(zeroByte(0x889A));
@@ -82,7 +104,15 @@ public final class LegendExif {
             exif.add(ascii(0x889E, DEVICE));
             exif.add(ascii(0x9999, shot));
             exif.add(ascii(0x9A00, MODEL));
-            byte[] edited = new Editor(tiff).edit(ifd0, exif);
+            java.util.Set<Integer> remove = new java.util.HashSet<>();
+            if (m10r) {
+                exif.add(shortValue(0x8898, 4, big));
+                exif.add(ascii(0xA661, "256"));
+                exif.add(shortValue(0xA217, 1, big));
+                exif.add(new Entry(0x927C, 7, M10R_MAKERNOTE.length, M10R_MAKERNOTE.clone()));
+                remove.add(0x88B0);
+            }
+            byte[] edited = new Editor(tiff).edit(ifd0, exif, remove);
             if (edited == null || edited.length + HEADER.length + 2 > 65535) {
                 return null;
             }
@@ -145,7 +175,7 @@ public final class LegendExif {
             }
         }
 
-        byte[] edit(List<Entry> ifd0Adds, List<Entry> exifAdds) {
+        byte[] edit(List<Entry> ifd0Adds, List<Entry> exifAdds, java.util.Set<Integer> removes) {
             if (!((buf[0] == 'M' && buf[1] == 'M') || (buf[0] == 'I' && buf[1] == 'I')) || u16(2) != 42) {
                 return null;
             }
@@ -162,14 +192,14 @@ public final class LegendExif {
                 return null;
             }
             // the Exif IFD first: its new place is stored in the old IFD0 entry, then IFD0 itself is copied
-            int newExif = rebuild(u32(pointer), exifAdds);
+            int newExif = rebuild(u32(pointer), exifAdds, removes);
             put32(pointer, newExif);
-            int newIfd0 = rebuild(ifd0, ifd0Adds);
+            int newIfd0 = rebuild(ifd0, ifd0Adds, removes);
             put32(4, newIfd0);
             return Arrays.copyOf(buf, len);
         }
 
-        private int rebuild(int off, List<Entry> adds) {
+        private int rebuild(int off, List<Entry> adds, java.util.Set<Integer> removes) {
             int n = u16(off);
             int next = u32(off + 2 + 12 * n);
             TreeMap<Integer, byte[]> entries = new TreeMap<>();
@@ -179,6 +209,9 @@ public final class LegendExif {
             }
             for (Entry a : adds) {
                 entries.remove(a.tag);
+            }
+            for (int tag : removes) {
+                entries.remove(tag);
             }
             // new entries: value data goes to the end, the entry points to it
             int total = entries.size() + adds.size();

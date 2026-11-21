@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * The Gallery names the Leica style of a photo from an XMP item of the Xiaomi container ("Legend.MONOPAN" for M3) and offers its own processing when that item holds a base image.
  * This adds what the official M3 photo has: the XIAOMI_CUSTOMIZE segment, the container block in the XMP, and the base image appended at the end of the file (a JPEG of the
  * picture itself). Two checks are filled in the way the official file does it: the SHA-256 of the first 1000 bytes of the item, and the SHA-256 of 3,000,000 bytes from the start
- * of the main image data. M10R photos (labelled M9, see LegendTag) get the official M9 EXIF tags and the customize segment only; persist.em.m10rexif = 0 leaves them alone.
+ * of the main image data. M10R photos get the tags of an official M10R original (V2 MakerNote with sub mode 3, 0x8898 = 4, OpMode 36864, no legendmode; docs/m10r-official-file-layout.md) and the customize segment only; persist.em.m10rtags = m9 writes the older M9 labelling instead, persist.em.m10rexif = 0 leaves them alone.
  */
 public final class LegendContainer {
     private static final String TAG = "EMBox";
@@ -47,6 +47,8 @@ public final class LegendContainer {
                 return jpeg;
             }
             long start = System.nanoTime();
+            // M10R (style 4): the tags of an official M10R original (V2 MakerNote sub mode 3, 0x8898 = 4, OpMode 36864, no legendmode); persist.em.m10rtags = m9 keeps the older M9 labelling
+            final boolean official = style == 4 && !"m9".equals(property("persist.em.m10rtags"));
             List<Segment> segments = new ArrayList<>();
             int pos = 2;
             while (pos + 4 <= jpeg.length && (jpeg[pos] & 0xFF) == 0xFF && (jpeg[pos + 1] & 0xFF) != 0xDA) {
@@ -70,7 +72,7 @@ public final class LegendContainer {
                 }
             }
             if (exif >= 0) {
-                byte[] edited = LegendExif.apply(segments.get(exif).payload, zoom);
+                byte[] edited = LegendExif.apply(segments.get(exif).payload, zoom, official);
                 if (edited != null) {
                     segments.get(exif).payload = edited;
                 } else {
@@ -79,12 +81,19 @@ public final class LegendContainer {
             }
 
             if (!m3) {
-                // M10R (labelled M9, legendmode 1): the official M9 EXIF tags and XIAOMI_CUSTOMIZE segment, no container (the official M9 container holds the raw sensor data)
+                // M10R: the tags of an official M10R original (see LegendExif) or, with persist.em.m10rtags = m9, labelled M9 (legendmode 1); the XIAOMI_CUSTOMIZE segment, no container
+                // (the official containers hold the raw picture and the encrypted depth data, which we cannot write)
                 int at = indexAfterExif(segments);
-                segments.add(at, new Segment(0xE4, concat("XIAOMI_CUSTOMIZE\u0000\u0001\u0001".getBytes(StandardCharsets.ISO_8859_1),
-                        CUSTOMIZE.replace("1.2000000476837158", String.valueOf(zoom)).replace("\"88b0\":\"\\u0002\"", "\"88b0\":\"1\"").getBytes(StandardCharsets.UTF_8))));
+                String customize = CUSTOMIZE.replace("1.2000000476837158", String.valueOf(zoom));
+                if (official) {
+                    customize = customize.replace("\"88b0\":\"\\u0002\",", "").replace("\\\"OpMode\\\":36866", "\\\"OpMode\\\":36864");
+                    customize = "{\"8898\":\"4\"," + customize.substring(1);
+                } else {
+                    customize = customize.replace("\"88b0\":\"\\u0002\"", "\"88b0\":\"1\"");
+                }
+                segments.add(at, new Segment(0xE4, concat("XIAOMI_CUSTOMIZE\u0000\u0001\u0001".getBytes(StandardCharsets.ISO_8859_1), customize.getBytes(StandardCharsets.UTF_8))));
                 byte[] result = concat(header(segments), rest);
-                Log.i(TAG, "M9 EXIF tags and customize segment added: " + jpeg.length + " -> " + result.length + " bytes in " + (System.nanoTime() - start) / 1000000 + " ms");
+                Log.i(TAG, (official ? "M10R" : "M9") + " EXIF tags and customize segment added: " + jpeg.length + " -> " + result.length + " bytes in " + (System.nanoTime() - start) / 1000000 + " ms");
                 return result;
             }
 
