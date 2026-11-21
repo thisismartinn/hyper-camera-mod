@@ -27,7 +27,9 @@ import java.util.concurrent.TimeUnit;
  * 4. Scales the circle-of-confusion radius from the user's aperture ruler / slider (LensChip.strength(), 1..100 = f/16..f/0.95) multiplied by persist.em.blur.
  *
  * Properties:
- * - persist.em.blur = scale multiplier (0 = off, default 1.0)
+ * - "M10R look" screen (or persist.em.m10r.<key>): blur = strength multiplier (0 = off, default 1.0), blurap = fixed f-number (0 = follow the aperture ruler), bluredge = how tight the matte
+ *   hugs the person (0 soft .. 1 tight, default 0.6), blurramp = blur building up with the distance from the person (0 = uniform, default 0), blurdebug = 1 dumps mask and matte PNGs
+ * - persist.em.blur = scale multiplier (0 = off, default 1.0), wins over the screen
  * - persist.em.blur.size = NPU mask long side (default and maximum 768)
  * - persist.em.blur.work = bokeh gather long side (default 1440)
  */
@@ -58,15 +60,32 @@ public final class PersonBlur {
         long t0 = System.nanoTime();
         Bitmap full = null;
         try {
-            float userMult = number("persist.em.blur", 1.0f);
+            String legacy = prop("persist.em.blur").trim();
+            float userMult = legacy.isEmpty() ? look("blur", 1.0f) : number("persist.em.blur", 1.0f);
+            float fixedAperture = look("blurap", 0f);
+            float edge = Math.max(0f, Math.min(1f, look("bluredge", 0.6f)));
+            float ramp = Math.max(0f, Math.min(1f, look("blurramp", 0f)));
+            int stockStrength = LensEffects.stockStrength();
             int apStrength = Math.max(1, Math.min(100, LensChip.strength()));
-            // apStrength 1..100 corresponds to f/16..f/0.95 (default f/2.0 -> 65, f/2.8 -> 50). Normalize so f/2.0 (65) is ~1.0x.
-            float strength = userMult * (apStrength / 65f);
-            Log.i(TAG, "75mm blur requested, aperture=" + LensChip.aperture(apStrength) + " (strength=" + apStrength + "), mult=" + userMult + ", effective=" + String.format("%.2f", strength) + ", " + jpeg.length + " bytes");
+            float strength;
+            String source;
+            if (fixedAperture >= 1f) {
+                // fixed aperture from the "M10R look" screen: blur circle grows with 1 / f-number, f/2 = 1.0x
+                strength = userMult * (2f / fixedAperture);
+                source = "fixed f/" + String.format("%.1f", fixedAperture);
+            } else {
+                // follow the camera's aperture ruler: apStrength 1..100 corresponds to f/16..f/0.95 (default f/2.0 -> 65, f/2.8 -> 50), f/2.0 is 1.0x
+                strength = userMult * (apStrength / 65f);
+                source = "ruler " + LensChip.aperture(apStrength);
+            }
+            Log.i(TAG, "75mm blur requested, " + source + " (stock ruler value " + stockStrength + (stockStrength < 0 ? " = not readable, using the chip/default value" : "") + ", used strength " + apStrength + "), mult=" + userMult
+                    + ", effective=" + String.format("%.2f", strength) + ", edge=" + edge + ", ramp=" + ramp + ", " + jpeg.length + " bytes");
             if (userMult <= 0f || strength <= 0.03f) {
-                Log.i(TAG, "blur is switched off or minimal (persist.em.blur=" + userMult + ", strength=" + apStrength + ")");
+                Log.i(TAG, "blur is switched off or minimal (blur=" + userMult + ", strength=" + apStrength + ")");
                 return jpeg;
             }
+            final float priorLo = 0.08f + 0.22f * edge, priorHi = 0.92f - 0.22f * edge;
+            final float matteLo = 0.05f + 0.25f * edge, matteSpan = (0.90f - 0.10f * edge) - matteLo;
             Context ctx = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
             int orientation = ExifInterface.ORIENTATION_NORMAL;
             try {
@@ -109,7 +128,7 @@ public final class PersonBlur {
                 if (a > 0.5f) {
                     personCount++;
                 }
-                pMask[i] = Math.max(0f, Math.min(1f, (a - 0.08f) / 0.84f));
+                pMask[i] = Math.max(0f, Math.min(1f, (a - priorLo) / (priorHi - priorLo)));
             }
             float coverage = personCount / (float) mn;
             if (coverage < 0.004f) {
@@ -155,7 +174,7 @@ public final class PersonBlur {
                     float r = ((c >> 16) & 255) / 255f;
                     float g = ((c >> 8) & 255) / 255f;
                     float b = (c & 255) / 255f;
-                    bAlpha[y * bw + x] = refineMatte(ar * r + ag * g + ab * b + bc);
+                    bAlpha[y * bw + x] = refineMatte(ar * r + ag * g + ab * b + bc, matteLo, matteSpan);
                 }
             }
 
@@ -166,8 +185,16 @@ public final class PersonBlur {
                 bgWeight[i] = bg * bg;
             }
 
+            if (look("blurdebug", 0f) > 0f || "1".equals(prop("persist.em.blur.debug").trim())) {
+                dumpGray(ctx, "mask", rawMask, mw, mh);
+                byte[] ab8 = new byte[bn];
+                for (int i = 0; i < bn; i++) {
+                    ab8[i] = (byte) Math.round(Math.max(0f, Math.min(1f, bAlpha[i])) * 255f);
+                }
+                dumpGray(ctx, "matte", ab8, bw, bh);
+            }
             int longSide = Math.max(bw, bh);
-            float rmax = Math.min(0.036f * longSide, strength * 0.022f * longSide);
+            float rmax = Math.min(0.045f * longSide, strength * 0.022f * longSide);
             int[] blur;
             if (rmax < 0.8f) {
                 blur = bpx;
@@ -191,12 +218,47 @@ public final class PersonBlur {
                 }
 
                 // 128-tap Vogel spiral disc gather with uniform optical radius rmax across the entire background
-                int[] dx = new int[TAPS], dy = new int[TAPS];
+                float[] ux = new float[TAPS], uy = new float[TAPS];
                 for (int k = 0; k < TAPS; k++) {
-                    double r = Math.sqrt((k + 0.5) / TAPS) * rmax;
+                    double r = Math.sqrt((k + 0.5) / TAPS);
                     double th = k * 2.399963229728653;
-                    dx[k] = (int) Math.round(r * Math.cos(th));
-                    dy[k] = (int) Math.round(r * Math.sin(th));
+                    ux[k] = (float) (r * Math.cos(th));
+                    uy[k] = (float) (r * Math.sin(th));
+                }
+                // optional build-up of the blur away from the person (look screen "blurramp"): distance of every pixel from the person in work pixels
+                float[] dist = null;
+                float rampDist = 0.08f * longSide;
+                if (ramp > 0.001f) {
+                    dist = new float[bn];
+                    for (int i = 0; i < bn; i++) {
+                        dist[i] = bAlpha[i] > 0.5f ? 0f : 1e9f;
+                    }
+                    for (int y = 0; y < bh; y++) {
+                        for (int x = 0; x < bw; x++) {
+                            int i = y * bw + x;
+                            float d = dist[i];
+                            if (x > 0) d = Math.min(d, dist[i - 1] + 1f);
+                            if (y > 0) {
+                                d = Math.min(d, dist[i - bw] + 1f);
+                                if (x > 0) d = Math.min(d, dist[i - bw - 1] + 1.414f);
+                                if (x < bw - 1) d = Math.min(d, dist[i - bw + 1] + 1.414f);
+                            }
+                            dist[i] = d;
+                        }
+                    }
+                    for (int y = bh - 1; y >= 0; y--) {
+                        for (int x = bw - 1; x >= 0; x--) {
+                            int i = y * bw + x;
+                            float d = dist[i];
+                            if (x < bw - 1) d = Math.min(d, dist[i + 1] + 1f);
+                            if (y < bh - 1) {
+                                d = Math.min(d, dist[i + bw] + 1f);
+                                if (x < bw - 1) d = Math.min(d, dist[i + bw + 1] + 1.414f);
+                                if (x > 0) d = Math.min(d, dist[i + bw - 1] + 1.414f);
+                            }
+                            dist[i] = d;
+                        }
+                    }
                 }
 
                 blur = new int[bn];
@@ -208,11 +270,20 @@ public final class PersonBlur {
                             blur[i] = bpx[i];
                             continue;
                         }
+                        float rad = rmax;
+                        if (dist != null) {
+                            float q = Math.min(1f, dist[i] / rampDist);
+                            rad = rmax * (1f - ramp * (1f - q * q * (3f - 2f * q)));
+                            if (rad < 0.8f) {
+                                blur[i] = prePx[i];
+                                continue;
+                            }
+                        }
                         // Compute in gamma-2.0 approximated linear light (c * c) so bokeh highlights stay bright and creamy rather than muddy
                         float sr2 = 0f, sg2 = 0f, sb2 = 0f, sw = 0f;
                         for (int k = 0; k < TAPS; k++) {
-                            int sx = x + dx[k];
-                            int sy = y + dy[k];
+                            int sx = x + Math.round(ux[k] * rad);
+                            int sy = y + Math.round(uy[k] * rad);
                             if (sx < 0) sx = 0; else if (sx >= bw) sx = bw - 1;
                             if (sy < 0) sy = 0; else if (sy >= bh) sy = bh - 1;
                             int j = sy * bw + sx;
@@ -292,7 +363,7 @@ public final class PersonBlur {
                         float ag = bilerp(aG[m00], aG[m01], aG[m10], aG[m11], mf, mfy);
                         float ab = bilerp(aB[m00], aB[m01], aB[m10], aB[m11], mf, mfy);
 
-                        float a = refineMatte((ar * cr + ag * cg + ab * cb) * (1f / 255f) + bc);
+                        float a = refineMatte((ar * cr + ag * cg + ab * cb) * (1f / 255f) + bc, matteLo, matteSpan);
                         if (a >= 0.998f) {
                             continue;
                         }
@@ -332,9 +403,45 @@ public final class PersonBlur {
         }
     }
 
+    /** persist.em.m10r.<key> if set, else the value of the "M10R look" screen, else the default. */
+    private static float look(String key, float def) {
+        try {
+            String v = prop("persist.em.m10r." + key).trim();
+            if (v.isEmpty()) {
+                String f = essentialmoments.light.LookSettings.get(key);
+                v = f == null ? "" : f.trim();
+            }
+            return v.isEmpty() ? def : Float.parseFloat(v);
+        } catch (Throwable e) {
+            return def;
+        }
+    }
+
+    /** Debug: gray PNG of a mask into the app's external files folder em_blur (adb pull it). */
+    private static void dumpGray(Context ctx, String name, byte[] data, int w, int h) {
+        try {
+            int[] px = new int[w * h];
+            for (int i = 0; i < px.length; i++) {
+                int v = data[i] & 255;
+                px[i] = 0xFF000000 | (v << 16) | (v << 8) | v;
+            }
+            Bitmap bm = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+            File dir = ctx.getExternalFilesDir("em_blur");
+            if (dir != null) {
+                dir.mkdirs();
+                java.io.FileOutputStream os = new java.io.FileOutputStream(new File(dir, name + ".png"));
+                bm.compress(Bitmap.CompressFormat.PNG, 100, os);
+                os.close();
+            }
+            bm.recycle();
+        } catch (Throwable e) {
+            Log.w(TAG, "debug dump failed: " + e);
+        }
+    }
+
     /** Gently snaps near-0 and near-1 matte values while preserving continuous alpha along hair and fine edges. */
-    private static float refineMatte(float raw) {
-        float t = Math.max(0f, Math.min(1f, (raw - 0.05f) / 0.85f));
+    private static float refineMatte(float raw, float lo, float span) {
+        float t = Math.max(0f, Math.min(1f, (raw - lo) / span));
         return t * t * (3f - 2f * t);
     }
 

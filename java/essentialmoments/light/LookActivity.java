@@ -50,6 +50,10 @@ public final class LookActivity extends Activity {
         new Spec("warmth", "Warmth", "Warmth of the filter (port value 0.3).", 0f, 1f, 0.05f, 0.3f, ""),
         new Spec("density", "Density", "Tone density of the filter (port value -0.95). More negative = denser.", -2f, 0f, 0.05f, -0.95f, ""),
         new Spec("lux", "Light level", "Light level fed to the filter (port value 200).", 20f, 600f, 5f, 200f, ""),
+        new Spec("blur", "Blur strength", "Background blur of the 75mm lens effect. 0 = off, 1 = normal, higher = stronger.", 0f, 2f, 0.05f, 1f, ""),
+        new Spec("blurap", "Fixed aperture", "f-number used for the blur. 0 = follow the camera's aperture ruler. Lower = more blur.", 0f, 8f, 0.5f, 0f, ""),
+        new Spec("bluredge", "Subject edge", "How tightly the sharp area hugs the person. Low = soft edge (halo risk), high = tight edge (may cut thin hair).", 0f, 1f, 0.05f, 0.6f, ""),
+        new Spec("blurramp", "Build-up near subject", "0 = the whole background is equally blurred. Higher = the blur grows with the distance from the person.", 0f, 1f, 0.05f, 0f, ""),
     };
 
     private final Map<String, String> values = new HashMap<String, String>();
@@ -121,6 +125,9 @@ public final class LookActivity extends Activity {
         });
 
         for (Spec s : specs) {
+            if (s.key.equals("blur")) {
+                root.addView(note("75mm lens effect: background blur around people"));
+            }
             addSlider(root, s);
         }
 
@@ -250,7 +257,7 @@ public final class LookActivity extends Activity {
 
     private String overrides() {
         StringBuilder b = new StringBuilder();
-        String[] names = {"m10r", "m10r.lut1", "m10r.detail", "m10r.dradius", "m10r.soft", "m10r.awb", "m10r.saturation", "m10r.grain", "m10r.vignette", "m10r.cct", "m10r.warmth", "m10r.density", "m10r.lux"};
+        String[] names = {"m10r", "m10r.lut1", "m10r.detail", "m10r.dradius", "m10r.soft", "m10r.awb", "m10r.saturation", "m10r.grain", "m10r.vignette", "m10r.cct", "m10r.warmth", "m10r.density", "m10r.lux", "m10r.blur", "m10r.blurap", "m10r.bluredge", "m10r.blurramp"};
         for (String n : names) {
             String v = ExtTest.text("persist.em." + n, "").trim();
             if (!v.isEmpty()) {
